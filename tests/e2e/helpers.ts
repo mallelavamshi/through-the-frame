@@ -9,7 +9,7 @@ export interface TTF {
     entries(): number;
     activeClip(objectName: string): string | null;
     cameraXZ(): { x: number; z: number };
-    bounds(): { center: [number, number]; radius: number } | null;
+    bounds(): { center: [number, number]; radius: number; eyeHeight: number } | null;
     hotspotScreenPos(id: string): { x: number; y: number } | null;
     pose(position: [number, number, number], target: [number, number, number], fov?: number): void;
     quality(): { pixelRatio: number; postFx: string; current: number };
