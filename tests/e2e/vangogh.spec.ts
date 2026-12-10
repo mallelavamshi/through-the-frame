@@ -14,7 +14,8 @@ test('Van Gogh world: painted scene, wayfarers wave when clicked, walking stays 
   expect(av).toMatchObject({ mode: 'follow', inScene: true });
   // standing on the ground, full height (not sunk into it)
   expect(Math.abs(av.feet - av.rootY)).toBeLessThan(0.12);
-  expect(av.head - av.feet).toBeGreaterThan(1.5);
+  // it rises from the landing crouch to full height
+  await expect.poll(() => page.evaluate(() => { const a = window.__ttf.debug.avatar(); return a.head - a.feet; }), { timeout: 30_000 }).toBeGreaterThan(1.5);
   const spawn = await page.evaluate(() => window.__ttf.debug.avatarXZ());
   await page.screenshot({ path: 'test-results/vangogh-start.png' });
 

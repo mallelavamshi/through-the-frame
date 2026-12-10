@@ -49,3 +49,16 @@ test('a note hotspot opens a card; resizing keeps the canvas full-window', async
   const size = await page.evaluate(() => { const c = document.querySelector('canvas')!; return { w: c.clientWidth, h: c.clientHeight }; });
   expect(size).toEqual({ w: 1366, h: 768 });
 });
+
+test('a world that is ready in time never shows the loading label over the jump', async ({ page }) => {
+  await boot(page, '?stub=1');
+  // the stub world loads in well under the dive and the first part of the tunnel
+  await page.evaluate(() => {
+    (window as unknown as { __sawProgress: boolean }).__sawProgress = false;
+    new MutationObserver(() => {
+      if (document.querySelector('.progress')) (window as unknown as { __sawProgress: boolean }).__sawProgress = true;
+    }).observe(document.body, { childList: true });
+  });
+  await enterWorld(page, 'vangogh');
+  expect(await page.evaluate(() => (window as unknown as { __sawProgress: boolean }).__sawProgress)).toBe(false);
+});

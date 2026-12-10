@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import type { AppEvent, AppState, CameraPose, Vec3, World, WorldId } from './types';
+import type { AppEvent, AppState, CameraPose, World, WorldId } from './types';
 import { nextState } from './state';
 import { easeInOutCubic, lerpPose } from './Transition';
 import { clampToBounds, type Controls } from './Controls';
 import { Hotspots } from './Hotspots';
-import { PaintingOverlay } from './PaintingOverlay';
+import { Warp, Dust, JUMP, warpLook, fallPose } from './Warp';
 import { url } from './assets';
 import type { Gallery } from '../gallery/Gallery';
 import { WORLD_INFO } from '../content/worlds';
@@ -17,24 +17,13 @@ import type { Avatar } from './Avatar';
 
 interface Anim { t: number; dur: number; step(k: number): void; resolve(): void }
 
-export const TIMING = { toFrame: 1.6, dissolve: 1.4, stepIn: 1.5, stepBack: 1.2, reform: 1.0, pullBack: 1.4 };
+export const TIMING = { toFrame: 1.6, pullBack: 1.4 };
 
 function poseOf(cam: THREE.PerspectiveCamera): CameraPose {
   const dir = new THREE.Vector3();
   cam.getWorldDirection(dir);
   const p = cam.position;
   return { position: [p.x, p.y, p.z], target: [p.x + dir.x, p.y + dir.y, p.z + dir.z], fov: cam.fov };
-}
-
-/** Walk `dist` metres forward from a pose (horizontal only), staying inside bounds. */
-export function stepForward(pose: CameraPose, dist: number, bounds: World['bounds']): CameraPose {
-  const dx = pose.target[0] - pose.position[0];
-  const dz = pose.target[2] - pose.position[2];
-  const len = Math.hypot(dx, dz) || 1;
-  const c = clampToBounds({ x: pose.position[0] + (dx / len) * dist, z: pose.position[2] + (dz / len) * dist }, bounds);
-  const mx = c.x - pose.position[0], mz = c.z - pose.position[2];
-  const target: Vec3 = [pose.target[0] + mx, pose.target[1], pose.target[2] + mz];
-  return { position: [c.x, pose.position[1], c.z], target, fov: pose.fov };
 }
 
 /** Where the avatar starts in a world: a few steps ahead of the landing view, facing along it, inside the disc. */
@@ -57,8 +46,11 @@ export class SceneManager {
   private composers = new Map<WorldId, EffectComposer>();
   private readonly galleryToneMapping: THREE.ToneMapping;
   private anims: Anim[] = [];
-  private overlay = new PaintingOverlay();
+  private warp = new Warp();
+  private dust = new Dust();
   private returnPose: CameraPose | null = null;
+  /** Load progress is only shown if the tunnel has to wait for it. */
+  private progress = { shown: false, value: 0 };
 
   constructor(
     private renderer: THREE.WebGLRenderer,
@@ -87,7 +79,7 @@ export class SceneManager {
       const f = this.factories.get(id);
       if (!f) return Promise.reject(new Error(`no world registered for ${id}`));
       p = f().then(async (w) => {
-        await Promise.all([w.load((x) => ui.setProgress(x)), this.avatar.load()]);
+        await Promise.all([w.load((x) => this.reportProgress(x)), this.avatar.load()]);
         // compile every shader now, while the progress bar shows, not mid-dissolve
         await this.renderer.compileAsync(w.scene, this.camera);
         return w;
@@ -109,37 +101,68 @@ export class SceneManager {
     const framed = this.gallery.framePoseFor(id, this.camera.aspect);
     await this.tweenTo(framed, TIMING.toFrame);
 
-    let world: World;
+    // the dive: the painting rushes at you as the view widens
+    this.warp.show(this.paintingTexture(id), this.paintingRectNdc(id, framed), 1);
+    sound.oneShot('warp_in');
+    const fov0 = this.camera.fov;
+    await this.tween(JUMP.dive, (k) => {
+      this.warp.look(warpLook('dive', k));
+      this.setFov(fov0 + (95 - fov0) * k * k);
+    });
+
+    // the tunnel: at least most of its run, and on for as long as the world is still loading
     let settled = false;
     loading.then(() => { settled = true; }, () => { settled = true; });
-    await Promise.resolve();
-    if (!settled) ui.setProgress(0);
+    await this.tween(JUMP.warp * 0.7, (k) => this.warp.look(warpLook('warp', 0.7 * k)));
+    if (!settled) { this.progress.shown = true; ui.setProgress(this.progress.value); }
+    let world: World;
     try {
       world = await loading;
     } catch {
-      ui.setProgress(null);
+      this.hideProgress();
+      this.warp.hide();
+      this.setFov(fov0);
       this.dispatch({ type: 'load-failed' });
       ui.showError(() => void this.dismissError());
       return;
     }
-    ui.setProgress(null);
+    this.hideProgress();
+    await this.tween(JUMP.warp * 0.3, (k) => this.warp.look(warpLook('warp', 0.7 + 0.3 * k)));
 
-    // Match cut: the painting on screen dissolves into the live world behind it.
-    this.overlay.show(url(WORLD_INFO[id].painting), this.paintingRectNdc(id, framed), this.camera.aspect);
-    this.overlay.setProgress(0);
-    sound.oneShot('warp_in');
+    // the fall: out of the white, 16 m above the spot where you land
     sound.setPlace(id);
     this.showWorld(world);
-    this.applyPose(world.startPose);
-    await this.tween(TIMING.dissolve, (k) => this.overlay.setProgress(k));
-    this.overlay.hide();
-
-    // the visitor's avatar stands a few steps in; the camera settles behind it
     this.controls.setBounds(world.bounds);
     const spawn = spawnFor(world.startPose, world.bounds);
+    const ground = world.bounds.ground ?? 0;
     world.scene.add(this.avatar.root);
-    this.controls.follow(this.avatar, spawn.at, world.bounds.ground ?? 0, spawn.facing);
-    await this.tweenTo(this.controls.followPoseNow(), TIMING.stepIn);
+    this.controls.follow(this.avatar, spawn.at, ground, spawn.facing);
+    this.avatar.root.visible = false;
+    const fov = world.startPose.fov;
+    await this.tween(JUMP.fall, (k) => {
+      this.warp.look(warpLook('fall', k));
+      this.applyPose(fallPose(spawn.at, ground, spawn.facing, k, fov));
+    });
+    this.warp.hide();
+
+    // the landing: a thud, the knees take it, dust
+    sound.oneShot('land');
+    this.dust.burst(world.scene, spawn.at, ground);
+    const eye = fallPose(spawn.at, ground, spawn.facing, 1, fov);
+    await this.tween(JUMP.land, (k) => {
+      const dip = 0.55 * Math.sin(Math.PI * Math.min(1, k * 1.4)) * (1 - k * 0.5);
+      const j = (1 - k) * 0.05;
+      this.applyPose({
+        ...eye,
+        position: [eye.position[0] + (Math.random() - 0.5) * j, eye.position[1] - dip + (Math.random() - 0.5) * j, eye.position[2]],
+        target: [eye.target[0], eye.target[1] - dip * 1.3, eye.target[2]],
+      });
+    });
+
+    // and out of your own eyes: the camera pulls back to find you, rising from the crouch
+    this.avatar.root.visible = true;
+    void this.avatar.land();
+    await this.tweenTo(this.controls.followPoseNow(), JUMP.pull);
     this.controls.enabled = true;
     this.dispatch({ type: 'transition-done' });
     ui.setBackButton(true, () => void this.exit());
@@ -152,17 +175,29 @@ export class SceneManager {
     this.controls.unfollow();
     this.hotspots.hideNote();
     ui.setBackButton(false);
-    await this.tweenTo(world.startPose, TIMING.stepBack);
-
+    // lift off: the tunnel opens around you and flashes
     const framed = this.gallery.framePoseFor(world.id, this.camera.aspect);
-    this.overlay.show(url(WORLD_INFO[world.id].painting), this.paintingRectNdc(world.id, framed), this.camera.aspect);
+    this.warp.show(this.paintingTexture(world.id), this.paintingRectNdc(world.id, framed), -1);
     sound.oneShot('warp_out');
-    await this.tween(TIMING.reform, (k) => this.overlay.setProgress(1 - k));
+    const from = poseOf(this.camera);
+    await this.tween(JUMP.rise, (k) => {
+      this.warp.look(warpLook('rise', k));
+      const up = 6 * k * k;
+      this.applyPose({
+        position: [from.position[0], from.position[1] + up, from.position[2]],
+        target: [from.target[0], from.target[1] + up + 3 * k, from.target[2]],
+        fov: from.fov + (95 - from.fov) * k,
+      });
+    });
+
+    // back in the gallery: the painting shrinks into its frame
     sound.setPlace('gallery');
     world.scene.remove(this.avatar.root);
+    this.avatar.root.visible = true;
     this.showGallery();
     this.applyPose(framed);
-    this.overlay.hide();
+    await this.tween(JUMP.unzoom, (k) => this.warp.look(warpLook('unzoom', k)));
+    this.warp.hide();
 
     const back = this.returnPose ?? this.gallery.startPose;
     await this.tweenTo(back, TIMING.pullBack);
@@ -222,6 +257,27 @@ export class SceneManager {
     return new THREE.Vector4(Math.min(pts[0].x, pts[1].x), Math.min(pts[0].y, pts[1].y), Math.max(pts[0].x, pts[1].x), Math.max(pts[0].y, pts[1].y));
   }
 
+  private reportProgress(x: number): void {
+    this.progress.value = x;
+    if (this.progress.shown) ui.setProgress(x);
+  }
+
+  private hideProgress(): void {
+    this.progress = { shown: false, value: 0 };
+    ui.setProgress(null);
+  }
+
+  private setFov(f: number): void {
+    this.camera.fov = f;
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** The painting's own loaded texture from the gallery wall, so the warp never waits on a download. */
+  private paintingTexture(id: WorldId): THREE.Texture | string {
+    const m = this.gallery.paintingMeshes[id]?.material as THREE.MeshStandardMaterial | undefined;
+    return m?.map ?? url(WORLD_INFO[id].painting);
+  }
+
   private applyPose(p: CameraPose): void {
     this.camera.position.set(...p.position);
     if (this.camera.fov !== p.fov) { this.camera.fov = p.fov; this.camera.updateProjectionMatrix(); }
@@ -252,8 +308,10 @@ export class SceneManager {
       a.step(a.dur > 0 ? a.t / a.dur : 1);
       if (a.t >= a.dur) { this.anims.splice(this.anims.indexOf(a), 1); a.resolve(); }
     }
+    this.warp.update(dt);
     if (this.active === 'world' && this.current) {
       this.avatar.update(dt);
+      this.dust.update(dt);
       this.current.update(dt, t);
       this.hotspots.update(t);
       const c = this.composers.get(this.current.id);
@@ -262,7 +320,7 @@ export class SceneManager {
       this.gallery.update(dt, t);
       this.renderer.render(this.gallery.scene, this.camera);
     }
-    this.overlay.render(this.renderer);
+    this.warp.render(this.renderer);
   }
 
   /** Render once without advancing time (for pixel reads in tests). */
