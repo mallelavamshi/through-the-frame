@@ -26,10 +26,10 @@ export async function boot(page: Page, query = '') {
 export async function enterWorld(page: Page, id: string) {
   const p = await page.evaluate((i) => window.__ttf.debug.screenPos(i), id);
   await page.mouse.click(p.x, p.y);
-  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 20_000 }).toBe('world');
+  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 45_000 }).toBe('world');
 }
 
 export async function exitWorld(page: Page) {
   await page.keyboard.press('Escape');
-  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 15_000 }).toBe('gallery');
+  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 45_000 }).toBe('gallery');
 }

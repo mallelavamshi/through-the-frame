@@ -101,7 +101,7 @@ window.addEventListener('resize', resize);
 const clock = new THREE.Clock();
 let first = true;
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.1);
+  const dt = Math.min(clock.getDelta(), 0.25); // allow big steps so slow GPUs do not play transitions in slow motion
   controls.update(dt);
   manager.update(dt, clock.elapsedTime);
   if (first) { first = false; document.body.dataset.appReady = '1'; }

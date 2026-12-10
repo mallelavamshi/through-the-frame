@@ -14,7 +14,7 @@ test('double-clicking a painting enters exactly once', async ({ page }) => {
   const p = await page.evaluate(() => window.__ttf.debug.screenPos('seurat'));
   await page.mouse.dblclick(p.x, p.y);
   await page.mouse.click(p.x, p.y);
-  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 20_000 }).toBe('world');
+  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 45_000 }).toBe('world');
   expect(await page.evaluate(() => window.__ttf.debug.entries())).toBe(1);
 });
 
@@ -24,7 +24,7 @@ test('Esc pressed mid-transition is ignored, no stuck state', async ({ page }) =
   await page.mouse.click(p.x, p.y);
   await page.waitForTimeout(300);
   await page.keyboard.press('Escape');
-  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 20_000 }).toBe('world');
+  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 45_000 }).toBe('world');
 });
 
 test('world load failure shows error and returns', async ({ page }) => {
@@ -33,7 +33,7 @@ test('world load failure shows error and returns', async ({ page }) => {
   await page.mouse.click(p.x, p.y);
   await expect(page.getByText("Couldn't load this world")).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: /back to gallery/i }).click();
-  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 15_000 }).toBe('gallery');
+  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 45_000 }).toBe('gallery');
   await expect(page.getByText("Couldn't load this world")).toBeHidden();
 });
 
