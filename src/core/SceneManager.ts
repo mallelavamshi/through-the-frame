@@ -44,6 +44,7 @@ export class SceneManager {
   private factories = new Map<WorldId, () => Promise<World>>();
   private worlds = new Map<WorldId, Promise<World>>();
   private composers = new Map<WorldId, EffectComposer>();
+  private readonly galleryToneMapping: THREE.ToneMapping;
   private anims: Anim[] = [];
   private overlay = new PaintingOverlay();
   private returnPose: CameraPose | null = null;
@@ -54,6 +55,7 @@ export class SceneManager {
     private gallery: Gallery,
     private controls: Controls,
   ) {
+    this.galleryToneMapping = renderer.toneMapping;
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') void this.exit(); });
   }
 
@@ -72,7 +74,12 @@ export class SceneManager {
     if (!p) {
       const f = this.factories.get(id);
       if (!f) return Promise.reject(new Error(`no world registered for ${id}`));
-      p = f().then(async (w) => { await w.load((x) => ui.setProgress(x)); return w; });
+      p = f().then(async (w) => {
+        await w.load((x) => ui.setProgress(x));
+        // compile every shader now, while the progress bar shows, not mid-dissolve
+        await this.renderer.compileAsync(w.scene, this.camera);
+        return w;
+      });
       p.catch(() => this.worlds.delete(id));
       this.worlds.set(id, p);
     }
@@ -158,8 +165,9 @@ export class SceneManager {
   private showWorld(w: World): void {
     this.current = w;
     this.active = 'world';
+    this.renderer.toneMapping = w.toneMapping ?? this.galleryToneMapping;
     this.hotspots.clear();
-    for (const h of w.hotspots) this.hotspots.add(h, w.scene);
+    for (const h of w.hotspots) this.hotspots.add(h, w.scene, h.markerScale);
     if (!this.composers.has(w.id)) {
       const passes = w.passes(this.renderer, this.camera);
       if (passes.length) {
@@ -174,6 +182,7 @@ export class SceneManager {
 
   private showGallery(): void {
     this.active = 'gallery';
+    this.renderer.toneMapping = this.galleryToneMapping;
     this.hotspots.clear();
     this.current = null;
   }
@@ -211,6 +220,10 @@ export class SceneManager {
 
   resize(w: number, h: number): void {
     for (const c of this.composers.values()) c.setSize(w, h);
+  }
+
+  setPixelRatio(ratio: number): void {
+    for (const c of this.composers.values()) c.setPixelRatio(ratio);
   }
 
   update(dt: number, t: number): void {

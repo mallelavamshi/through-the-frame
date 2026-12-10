@@ -11,6 +11,9 @@ export interface TTF {
     cameraXZ(): { x: number; z: number };
     bounds(): { center: [number, number]; radius: number } | null;
     hotspotScreenPos(id: string): { x: number; y: number } | null;
+    pose(position: [number, number, number], target: [number, number, number], fov?: number): void;
+    quality(): { pixelRatio: number; postFx: string; current: number };
+    world(name: string, ...args: unknown[]): unknown;
   };
 }
 declare global { interface Window { __ttf: TTF } }
@@ -23,13 +26,14 @@ export async function boot(page: Page, query = '') {
   await page.mouse.click(5, 5);
 }
 
-export async function enterWorld(page: Page, id: string) {
+/** Real worlds compile heavy shaders; under the software renderer tests use, entering takes a while. */
+export async function enterWorld(page: Page, id: string, timeout = 45_000) {
   const p = await page.evaluate((i) => window.__ttf.debug.screenPos(i), id);
   await page.mouse.click(p.x, p.y);
-  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 45_000 }).toBe('world');
+  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout }).toBe('world');
 }
 
-export async function exitWorld(page: Page) {
+export async function exitWorld(page: Page, timeout = 45_000) {
   await page.keyboard.press('Escape');
-  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 45_000 }).toBe('gallery');
+  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout }).toBe('gallery');
 }

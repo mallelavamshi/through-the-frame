@@ -20,7 +20,9 @@ function markerTexture(): THREE.CanvasTexture {
   return markerTex;
 }
 
-interface Entry { def: HotspotDef; marker: THREE.Sprite }
+interface Entry { def: HotspotDef; marker: THREE.Sprite; offset: THREE.Vector3 }
+
+const _p = new THREE.Vector3();
 
 /** Clickable spots inside a world: a glowing marker above each object plus click-to-activate. */
 export class Hotspots {
@@ -38,7 +40,9 @@ export class Hotspots {
     marker.userData.hotspotId = def.id;
     marker.userData.baseScale = markerScale;
     scene.add(marker);
-    this.entries.push({ def, marker });
+    // remember where the marker sits relative to its object, so it can ride along if the object moves
+    const offset = marker.position.clone().sub(def.object.getWorldPosition(_p));
+    this.entries.push({ def, marker, offset });
   }
 
   clear(): void {
@@ -51,9 +55,12 @@ export class Hotspots {
 
   markerOf(id: string): THREE.Sprite | null { return this.entries.find((e) => e.def.id === id)?.marker ?? null; }
 
-  /** Pulse the markers gently so visitors notice them. */
+  /** Keep markers over their (possibly moving) objects and pulse them gently so visitors notice them. */
   update(t: number): void {
-    for (const e of this.entries) e.marker.scale.setScalar(e.marker.userData.baseScale * (1 + 0.12 * Math.sin(t * 2.4)));
+    for (const e of this.entries) {
+      e.marker.position.copy(e.def.object.getWorldPosition(_p)).add(e.offset);
+      e.marker.scale.setScalar(e.marker.userData.baseScale * (1 + 0.12 * Math.sin(t * 2.4)));
+    }
   }
 
   pick(ndc: THREE.Vector2, camera: THREE.Camera): HotspotDef | null {

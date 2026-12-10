@@ -7,13 +7,21 @@ import { showIntro } from './ui/overlay';
 import { WORLD_IDS } from './content/worlds';
 import { createStubWorld } from './worlds/stub/StubWorld';
 import type { World, WorldId } from './core/types';
+import { pickQuality, quality, rendererName } from './core/quality';
+import { ResolutionGovernor } from './core/governor';
 
 const params = new URLSearchParams(location.search);
 const container = document.getElementById('app')!;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+const fx = params.get('fx');
+Object.assign(quality, pickQuality({
+  dpr: window.devicePixelRatio,
+  renderer: rendererName(renderer.getContext()),
+  override: fx === 'full' || fx === 'cheap' ? fx : null,
+}));
+renderer.setPixelRatio(quality.pixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 container.appendChild(renderer.domElement);
 
@@ -26,7 +34,9 @@ controls.enabled = true;
 const manager = new SceneManager(renderer, camera, gallery, controls);
 
 /** Real worlds are added by their own tasks; until then (or with ?stub) every painting opens a stub world. */
-const realWorlds: Partial<Record<WorldId, () => Promise<World>>> = {};
+const realWorlds: Partial<Record<WorldId, () => Promise<World>>> = {
+  vangogh: () => import('./worlds/vangogh/VanGoghWorld').then((m) => m.createVanGoghWorld()),
+};
 const stub = params.get('stub');
 for (const id of WORLD_IDS) {
   const real = realWorlds[id];
@@ -86,7 +96,12 @@ const toScreen = (v: THREE.Vector3) => {
     },
     entries: () => manager.entries,
     cameraXZ: () => ({ x: camera.position.x, z: camera.position.z }),
+    /** Point the camera (for screenshots and checks); fov defaults to the current one. */
+    pose: (position: [number, number, number], target: [number, number, number], fov = camera.fov) => controls.setPose({ position, target, fov }),
     bounds: () => manager.current?.bounds ?? null,
+    quality: () => ({ ...quality, current: renderer.getPixelRatio() }),
+    /** World-specific hooks, e.g. world('clip', 'walker1'). */
+    world: (name: string, ...args: unknown[]) => (manager.current?.debug?.[name] as ((...a: unknown[]) => unknown) | undefined)?.(...args),
   },
 };
 
@@ -98,11 +113,20 @@ function resize(): void {
 }
 window.addEventListener('resize', resize);
 
-const clock = new THREE.Clock();
+const timer = new THREE.Timer();
+timer.connect(document); // a hidden tab does not count as one giant frame
+const governor = new ResolutionGovernor(quality.pixelRatio, Math.min(0.6, quality.pixelRatio));
 let first = true;
-renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.25); // allow big steps so slow GPUs do not play transitions in slow motion
+renderer.setAnimationLoop((now) => {
+  timer.update(now);
+  const raw = timer.getDelta();
+  const dt = Math.min(raw, 0.25); // allow big steps so slow GPUs do not play transitions in slow motion
+  const ratio = governor.sample(raw * 1000);
+  if (ratio !== null) {
+    renderer.setPixelRatio(ratio);
+    manager.setPixelRatio(ratio);
+  }
   controls.update(dt);
-  manager.update(dt, clock.elapsedTime);
+  manager.update(dt, timer.getElapsed());
   if (first) { first = false; document.body.dataset.appReady = '1'; }
 });

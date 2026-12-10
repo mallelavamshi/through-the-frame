@@ -13,6 +13,8 @@ export interface HotspotDef {
   body?: string;
   object: THREE.Object3D;
   onActivate?: () => void | Promise<void>;
+  /** Marker size in metres (default 0.35); far-away hotspots need bigger markers. */
+  markerScale?: number;
 }
 export interface World {
   id: WorldId;
@@ -24,6 +26,10 @@ export interface World {
   update(dt: number, t: number): void;
   passes(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera): Pass[];
   dispose(): void;
+  /** Tone curve while this world shows (painted colours want Neutral, not ACES). Default: the gallery's. */
+  toneMapping?: THREE.ToneMapping;
+  /** Test hooks, exposed as window.__ttf.debug.world(name). */
+  debug?: Record<string, (...args: never[]) => unknown>;
 }
 export type AppState = 'gallery' | 'entering' | 'world' | 'exiting' | 'error';
 export type AppEvent =
