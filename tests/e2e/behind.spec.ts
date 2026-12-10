@@ -14,8 +14,10 @@ test('Behind the Frame shows the V2Fun chain for each world and closes with Esc 
   const steps = panel.locator('figure:visible img');
   await expect(steps).toHaveCount(6); // boat: image, model · rower: image, model, rig, motion
   await expect(panel.locator('img[src$="hokusai-rower1-motion.webp"]')).toBeVisible();
-  const broken = await steps.evaluateAll((imgs) => imgs.filter((i) => !(i as HTMLImageElement).complete || (i as HTMLImageElement).naturalWidth === 0).length);
-  expect(broken).toBe(0);
+  // every step has actually loaded
+  await expect
+    .poll(() => steps.evaluateAll((imgs) => imgs.filter((i) => !(i as HTMLImageElement).complete || (i as HTMLImageElement).naturalWidth === 0).length), { timeout: 30_000 })
+    .toBe(0);
   await expect(panel).toContainText('kneeling and rowing a boat with an oar');
 
   await page.keyboard.press('Escape');

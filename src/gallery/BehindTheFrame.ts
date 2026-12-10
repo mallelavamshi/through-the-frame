@@ -62,7 +62,7 @@ let panel: HTMLDivElement | null = null;
 function chainHtml(c: Chain): string {
   const steps = c.steps
     .map((s, i) => `${i ? '<span class="behind-arrow" aria-hidden="true">→</span>' : ''}
-      <figure><img src="${s.file}" alt="${c.title}: ${s.label}" loading="lazy" width="640" height="640">
+      <figure><img src="${s.file}" alt="${c.title}: ${s.label}" decoding="async" width="640" height="640">
       <figcaption><b>${i + 1} · ${s.label}</b><span>${s.note}</span></figcaption></figure>`)
     .join('');
   return `<div class="behind-chain"><h4>${c.title}</h4><div class="behind-steps">${steps}</div></div>`;
