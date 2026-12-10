@@ -185,7 +185,7 @@ export async function runAsset(a) {
 
   const clips = {};
   for (const m of a.motions) {
-    const { uri: motion, source } = await motionFor(m);
+    const { uri: motion, source } = await motionFor(m, !!a.mocap);
     const key = source === 'library' ? `${id}:anim:${m}` : `${id}:anim:${m}:${source}`;
     const anim = await cachedStep(key, 'motions/animations', { input_model: rigUri, input_motion: motion, fps: 30 });
     const animUri = first(anim.result);
@@ -195,10 +195,10 @@ export async function runAsset(a) {
 }
 
 /** A BVH asset for a motion name: the user's own clip (mocap/) if present, else the V2Fun library. */
-export async function motionFor(name) {
+export async function motionFor(name, useMocap = false) {
   const spec = MOTIONS[name];
   const dir = path.join(ROOT, 'mocap');
-  const clip = spec.clip && fs.existsSync(dir)
+  const clip = useMocap && spec.clip && fs.existsSync(dir)
     ? fs.readdirSync(dir).find((f) => f.startsWith(spec.clip) && /\.(mp4|mov|webm)$/i.test(f)) ?? null
     : null;
   if (clip) {
