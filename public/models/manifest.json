@@ -80,26 +80,88 @@
     },
     "girl": {
       "url": "models/seurat/girl.glb",
-      "bytes": 774428,
+      "bytes": 808228,
       "animations": [
+        "idle",
         "skip",
         "wave"
       ]
     },
     "parasol_lady": {
       "url": "models/seurat/parasol_lady.glb",
-      "bytes": 730236,
+      "bytes": 764144,
       "animations": [
+        "idle",
         "stroll",
         "wave"
       ]
     },
     "tophat_man": {
       "url": "models/seurat/tophat_man.glb",
-      "bytes": 686668,
+      "bytes": 771648,
       "animations": [
+        "idle",
+        "sit",
         "stroll",
         "wave"
+      ]
+    },
+    "horn_player": {
+      "url": "models/seurat/horn_player.glb",
+      "bytes": 607036,
+      "animations": [
+        "horn"
+      ]
+    },
+    "mother": {
+      "url": "models/seurat/mother.glb",
+      "bytes": 424164,
+      "animations": [
+        "idle",
+        "stroll"
+      ]
+    },
+    "nurse": {
+      "url": "models/seurat/nurse.glb",
+      "bytes": 707004,
+      "animations": [
+        "sit"
+      ]
+    },
+    "old_lady": {
+      "url": "models/seurat/old_lady.glb",
+      "bytes": 384104,
+      "animations": [
+        "sit"
+      ]
+    },
+    "reader": {
+      "url": "models/seurat/reader.glb",
+      "bytes": 471912,
+      "animations": [
+        "sit"
+      ]
+    },
+    "reclining_man": {
+      "url": "models/seurat/reclining_man.glb",
+      "bytes": 476772,
+      "animations": [
+        "recline"
+      ]
+    },
+    "seated_lady": {
+      "url": "models/seurat/seated_lady.glb",
+      "bytes": 425628,
+      "animations": [
+        "sit"
+      ]
+    },
+    "soldier": {
+      "url": "models/seurat/soldier.glb",
+      "bytes": 552164,
+      "animations": [
+        "idle",
+        "stroll"
       ]
     }
   },
@@ -132,6 +194,45 @@
       "url": "models/hokusai/boat.glb",
       "bytes": 651468,
       "animations": []
+    }
+  },
+  "museum": {
+    "lamp": {
+      "url": "models/museum/lamp.glb",
+      "bytes": 411528,
+      "animations": []
+    },
+    "statue": {
+      "url": "models/museum/statue.glb",
+      "bytes": 471884,
+      "animations": []
+    },
+    "urn": {
+      "url": "models/museum/urn.glb",
+      "bytes": 443124,
+      "animations": []
+    },
+    "visitor": {
+      "url": "models/museum/visitor.glb",
+      "bytes": 670904,
+      "animations": [
+        "look",
+        "walk"
+      ]
+    }
+  },
+  "avatar": {
+    "standin": {
+      "url": "models/avatar/standin.glb",
+      "bytes": 802740,
+      "animations": [
+        "brace",
+        "idle",
+        "land",
+        "sit",
+        "walk",
+        "wave"
+      ]
     }
   }
 }

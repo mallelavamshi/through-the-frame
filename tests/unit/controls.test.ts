@@ -28,3 +28,43 @@ describe('applyLook', () => {
     expect(applyLook(0, 0, 10000, 0, 0.002).yaw).toBeCloseTo(20);
   });
 });
+
+describe('follow camera', () => {
+  it('sits behind the avatar at the orbit angle, looking at it', async () => {
+    const { followPose } = await import('../../src/core/Controls');
+    const p = followPose([0, 1.5, 0], 0, 0, 4, 60, 0);
+    expect(p.position[0]).toBeCloseTo(0);
+    expect(p.position[1]).toBeCloseTo(1.5);
+    expect(p.position[2]).toBeCloseTo(4);
+    expect(p.target).toEqual([0, 1.5, 0]);
+    // raised: higher, and closer horizontally
+    const q = followPose([0, 1.5, 0], Math.PI / 2, 0.5, 4, 60, 0);
+    expect(q.position[0]).toBeCloseTo(4 * Math.cos(0.5));
+    expect(q.position[1]).toBeCloseTo(1.5 + 4 * Math.sin(0.5));
+    expect(q.position[2]).toBeCloseTo(0);
+  });
+  it('never puts the camera under the ground', async () => {
+    const { followPose } = await import('../../src/core/Controls');
+    const p = followPose([0, 1.5, 0], 0, -1.2, 4, 60, 0);
+    expect(p.position[1]).toBeGreaterThanOrEqual(0.3);
+  });
+});
+
+describe('moveOnDisc', () => {
+  it('walks away from the camera (camera yaw 0 → toward -z) and sideways', async () => {
+    const { moveOnDisc } = await import('../../src/core/Controls');
+    const f = moveOnDisc({ x: 0, z: 0 }, 0, 1, 0, 1, B);
+    expect(f.x).toBeCloseTo(0);
+    expect(f.z).toBeCloseTo(-1);
+    const r = moveOnDisc({ x: 0, z: 0 }, 0, 0, 1, 1, B);
+    expect(r.x).toBeCloseTo(1);
+    expect(r.z).toBeCloseTo(0);
+  });
+  it('slides along the edge instead of leaving the disc', async () => {
+    const { moveOnDisc } = await import('../../src/core/Controls');
+    const p = moveOnDisc({ x: 2.9, z: 0 }, Math.PI / 2, 1, 0, 2, B); // yaw 90°: forward is -x... walking toward +x edge with strafe
+    const q = moveOnDisc({ x: 2.95, z: 0 }, 0, 0, 1, 2, B);
+    expect(Math.hypot(p.x, p.z)).toBeLessThanOrEqual(3 + 1e-9);
+    expect(Math.hypot(q.x, q.z)).toBeLessThanOrEqual(3 + 1e-9);
+  });
+});

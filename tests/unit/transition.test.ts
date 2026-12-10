@@ -56,3 +56,15 @@ describe('framePose fits painting at 16:9 and 1366x768', () => {
     expect(p.target).toEqual([1, 2, 3]);
   });
 });
+
+describe('spawnFor', () => {
+  it('puts the avatar a few steps ahead of the landing view, facing the same way, inside the walk disc', async () => {
+    const { spawnFor } = await import('../../src/core/SceneManager');
+    const s = spawnFor({ position: [0, 1.6, 5], target: [0, 1.6, -10], fov: 60 }, { center: [0, 0], radius: 10, eyeHeight: 1.6 });
+    expect(s.at.x).toBeCloseTo(0);
+    expect(s.at.z).toBeCloseTo(5 - 2.8);
+    expect(Math.abs(s.facing)).toBeCloseTo(Math.PI); // model +z turned to face -z
+    const t = spawnFor({ position: [0, 1.6, 5], target: [0, 1.6, -10], fov: 60 }, { center: [0, 5], radius: 1, eyeHeight: 1.6 });
+    expect(Math.hypot(t.at.x - 0, t.at.z - 5)).toBeLessThanOrEqual(1 + 1e-9);
+  });
+});

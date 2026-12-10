@@ -9,6 +9,13 @@ test('Van Gogh world: painted scene, wayfarers wave when clicked, walking stays 
   await boot(page);
   await enterWorld(page, 'vangogh', 240_000);
   expect(await page.evaluate(() => window.__ttf.debug.world('walkers'))).toBe(2);
+  // the visitor's avatar is there, and the keys drive it
+  const av = await page.evaluate(() => window.__ttf.debug.avatar());
+  expect(av).toMatchObject({ mode: 'follow', inScene: true });
+  // standing on the ground, full height (not sunk into it)
+  expect(Math.abs(av.feet - av.rootY)).toBeLessThan(0.12);
+  expect(av.head - av.feet).toBeGreaterThan(1.5);
+  const spawn = await page.evaluate(() => window.__ttf.debug.avatarXZ());
   await page.screenshot({ path: 'test-results/vangogh-start.png' });
 
   // the sky is painted (blue), not the empty clear colour
@@ -32,8 +39,10 @@ test('Van Gogh world: painted scene, wayfarers wave when clicked, walking stays 
   await page.keyboard.down('w');
   await page.waitForTimeout(3000);
   await page.keyboard.up('w');
-  const [p, b] = await page.evaluate(() => [window.__ttf.debug.cameraXZ(), window.__ttf.debug.bounds()!] as const);
+  const [p, b] = await page.evaluate(() => [window.__ttf.debug.avatarXZ(), window.__ttf.debug.bounds()!] as const);
+  expect(Math.hypot(p.x - spawn.x, p.z - spawn.z)).toBeGreaterThan(0.5);
   expect(Math.hypot(p.x - b.center[0], p.z - b.center[1])).toBeLessThanOrEqual(b.radius + 0.01);
 
   await exitWorld(page, 120_000);
+  expect(await page.evaluate(() => window.__ttf.debug.avatar())).toMatchObject({ mode: 'look', inScene: false });
 });

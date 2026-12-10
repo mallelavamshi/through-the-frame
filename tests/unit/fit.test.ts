@@ -49,3 +49,20 @@ describe('fit helpers', () => {
     expect(longAxisYaw(box(1, 1, 4), 0)).toBeCloseTo(0, 5);
   });
 });
+
+describe('surfaceHeight', () => {
+  it('finds the floor you would stand on: the top surface under each point, median of the hits', async () => {
+    const { surfaceHeight } = await import('../../src/core/fit');
+    const g = new THREE.Group();
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 6)); // top at y = 0.9
+    floor.position.y = 0.8;
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(2, 0.1, 0.3)); // a thwart higher up at z = 1
+    bench.position.set(0, 1.4, 1);
+    g.add(floor, bench);
+    expect(surfaceHeight(g, [[0, -1], [0, 0], [0, 1], [0, 2]])).toBeCloseTo(0.9, 5);
+  });
+  it('returns null when nothing is under any point', async () => {
+    const { surfaceHeight } = await import('../../src/core/fit');
+    expect(surfaceHeight(new THREE.Group(), [[0, 0]])).toBeNull();
+  });
+});

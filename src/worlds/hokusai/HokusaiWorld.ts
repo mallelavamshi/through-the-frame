@@ -3,7 +3,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { HotspotDef, World } from '../../core/types';
 import { loadAll, loadManifest } from '../../core/assets';
 import { Character } from '../../core/Character';
-import { fitToLength, measure } from '../../core/fit';
+import { fitToLength, measure, surfaceHeight } from '../../core/fit';
 import { quality } from '../../core/quality';
 import { createUkiyoePasses } from '../../post/ukiyoe';
 import { createOcean, oceanHeight } from './ocean.glsl';
@@ -167,7 +167,7 @@ export function createHokusaiWorld(): World {
   fujiSpot.position.copy(FUJI).add(new THREE.Vector3(0, 30, 0));
   sea.add(waveSpot, fujiSpot);
 
-  const bounds = { center: [0, 2.2] as [number, number], radius: 1.1, eyeHeight: 1.5 };
+  const bounds = { center: [0, 2.2] as [number, number], radius: 1.1, eyeHeight: 1.5, ground: 0 };
   const startPose = { position: [0.2, 1.5, 3.0] as [number, number, number], target: [-6, 7, -30] as [number, number, number], fov: 62 };
 
   const hotspots: HotspotDef[] = [
@@ -235,9 +235,10 @@ export function createHokusaiWorld(): World {
     const own = makeBoat();
     // the hull sits 30% under the water line; the deck is 38% up the hull
     const sink = own.height * 0.3;
-    const deck = own.height * 0.38 - sink;
     own.holder.position.y = -sink;
     ownBoat.add(own.holder);
+    // stand on the planking: measured down the middle of the walkable stretch (fallback: 38% up the hull)
+    const deck = surfaceHeight(own.holder, [[0, 1.2], [0, 1.7], [0, 2.2], [0, 2.7], [0, 3.2], [0, -0.5], [0, -2]]) ?? own.height * 0.38 - sink;
     addRowers(ownBoat, crew, 4, deck, true);
     rowersSpot.position.set(0, deck, -2.2);
     const anchor = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 2.6), new THREE.MeshBasicMaterial());
@@ -245,6 +246,7 @@ export function createHokusaiWorld(): World {
     anchor.position.y = 0.5;
     rowersSpot.add(anchor);
     bounds.eyeHeight = deck + 1.45;
+    bounds.ground = deck;
     startPose.position[1] = bounds.eyeHeight;
 
     // the other two boats: one under the curl, its bow climbing the face; one on the right

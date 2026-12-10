@@ -13,6 +13,7 @@ import type { Gallery } from '../gallery/Gallery';
 import { WORLD_INFO } from '../content/worlds';
 import * as ui from '../ui/overlay';
 import { sound } from './Sound';
+import type { Avatar } from './Avatar';
 
 interface Anim { t: number; dur: number; step(k: number): void; resolve(): void }
 
@@ -36,6 +37,15 @@ export function stepForward(pose: CameraPose, dist: number, bounds: World['bound
   return { position: [c.x, pose.position[1], c.z], target, fov: pose.fov };
 }
 
+/** Where the avatar starts in a world: a few steps ahead of the landing view, facing along it, inside the disc. */
+export function spawnFor(pose: CameraPose, bounds: World['bounds']): { at: { x: number; z: number }; facing: number } {
+  const dx = pose.target[0] - pose.position[0];
+  const dz = pose.target[2] - pose.position[2];
+  const len = Math.hypot(dx, dz) || 1;
+  const at = clampToBounds({ x: pose.position[0] + (dx / len) * 2.8, z: pose.position[2] + (dz / len) * 2.8 }, bounds);
+  return { at, facing: Math.atan2(dx, dz) };
+}
+
 export class SceneManager {
   state: AppState = 'gallery';
   entries = 0;
@@ -55,6 +65,7 @@ export class SceneManager {
     private camera: THREE.PerspectiveCamera,
     private gallery: Gallery,
     private controls: Controls,
+    private avatar: Avatar,
   ) {
     this.galleryToneMapping = renderer.toneMapping;
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') void this.exit(); });
@@ -76,7 +87,7 @@ export class SceneManager {
       const f = this.factories.get(id);
       if (!f) return Promise.reject(new Error(`no world registered for ${id}`));
       p = f().then(async (w) => {
-        await w.load((x) => ui.setProgress(x));
+        await Promise.all([w.load((x) => ui.setProgress(x)), this.avatar.load()]);
         // compile every shader now, while the progress bar shows, not mid-dissolve
         await this.renderer.compileAsync(w.scene, this.camera);
         return w;
@@ -123,10 +134,12 @@ export class SceneManager {
     await this.tween(TIMING.dissolve, (k) => this.overlay.setProgress(k));
     this.overlay.hide();
 
-    const inside = stepForward(world.startPose, 2, world.bounds);
-    await this.tweenTo(inside, TIMING.stepIn);
-    this.controls.setPose(inside);
+    // the visitor's avatar stands a few steps in; the camera settles behind it
     this.controls.setBounds(world.bounds);
+    const spawn = spawnFor(world.startPose, world.bounds);
+    world.scene.add(this.avatar.root);
+    this.controls.follow(this.avatar, spawn.at, world.bounds.ground ?? 0, spawn.facing);
+    await this.tweenTo(this.controls.followPoseNow(), TIMING.stepIn);
     this.controls.enabled = true;
     this.dispatch({ type: 'transition-done' });
     ui.setBackButton(true, () => void this.exit());
@@ -136,6 +149,7 @@ export class SceneManager {
     if (!this.current || !this.dispatch({ type: 'exit' })) return;
     const world = this.current;
     this.controls.enabled = false;
+    this.controls.unfollow();
     this.hotspots.hideNote();
     ui.setBackButton(false);
     await this.tweenTo(world.startPose, TIMING.stepBack);
@@ -145,6 +159,7 @@ export class SceneManager {
     sound.oneShot('warp_out');
     await this.tween(TIMING.reform, (k) => this.overlay.setProgress(1 - k));
     sound.setPlace('gallery');
+    world.scene.remove(this.avatar.root);
     this.showGallery();
     this.applyPose(framed);
     this.overlay.hide();
@@ -238,6 +253,7 @@ export class SceneManager {
       if (a.t >= a.dur) { this.anims.splice(this.anims.indexOf(a), 1); a.resolve(); }
     }
     if (this.active === 'world' && this.current) {
+      this.avatar.update(dt);
       this.current.update(dt, t);
       this.hotspots.update(t);
       const c = this.composers.get(this.current.id);

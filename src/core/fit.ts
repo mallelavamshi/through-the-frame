@@ -46,3 +46,22 @@ export function fitToLength(model: THREE.Object3D, length: number): THREE.Group 
   const long = Math.max(b.max.x - b.min.x, b.max.z - b.min.z, 1e-6);
   return fitToHeight(model, (b.max.y - b.min.y) * (length / long));
 }
+
+/**
+ * Height of the surface you would stand on at each (x, z) of `obj` (its parent's space): the first hit of a ray cast
+ * straight down, median over the points so a bench or a rail under one point does not count. Null if nothing is hit.
+ */
+export function surfaceHeight(obj: THREE.Object3D, points: [number, number][]): number | null {
+  obj.updateMatrixWorld(true);
+  const top = new THREE.Box3().setFromObject(obj).max.y + 1;
+  const ray = new THREE.Raycaster();
+  const hits: number[] = [];
+  for (const [x, z] of points) {
+    ray.set(new THREE.Vector3(x, Number.isFinite(top) ? top : 100, z), new THREE.Vector3(0, -1, 0));
+    const h = ray.intersectObject(obj, true)[0];
+    if (h) hits.push(h.point.y);
+  }
+  if (!hits.length) return null;
+  hits.sort((a, b) => a - b);
+  return hits[Math.floor(hits.length / 2)];
+}

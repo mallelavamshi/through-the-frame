@@ -16,11 +16,13 @@ import draco3d from 'draco3dgltf';
 import sharp from 'sharp';
 
 const [rawDir = 'raw', outDir = 'public/models', ...only] = process.argv.slice(2);
-const WORLDS = ['gallery', 'vangogh', 'hokusai', 'seurat'];
+const WORLDS = ['gallery', 'vangogh', 'hokusai', 'seurat', 'museum', 'avatar'];
 /** Triangle budgets: characters are seen close, big props fill the frame. */
 const TRIS = { character: 30_000, prop: 40_000 };
 const TEX = { character: 1024, prop: 1024 };
 const BIG_PROPS = new Set(['inn', 'boat', 'cypress', 'tree1', 'tree2']);
+/** Seurat's crowd: about 30 on screen at once, mostly seen from metres away. */
+const CROWD = new Set(['reclining_man', 'seated_lady', 'nurse', 'old_lady', 'soldier', 'horn_player', 'mother', 'reader']);
 
 await MeshoptDecoder.ready;
 await MeshoptEncoder.ready;
@@ -75,7 +77,7 @@ export function inPlace(anim) {
 
 async function shrink(doc, kind, name) {
   const before = triangles(doc);
-  const budget = kind === 'prop' && BIG_PROPS.has(name) ? TRIS.prop * 1.5 : TRIS[kind];
+  const budget = CROWD.has(name) ? 12_000 : kind === 'prop' && BIG_PROPS.has(name) ? TRIS.prop * 1.5 : TRIS[kind];
   const ratio = Math.min(1, budget / Math.max(1, before));
   await doc.transform(
     weld(),
@@ -83,7 +85,7 @@ async function shrink(doc, kind, name) {
     resample(),
     prune(),
     dedup(),
-    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [TEX[kind] * (BIG_PROPS.has(name) ? 2 : 1), TEX[kind] * (BIG_PROPS.has(name) ? 2 : 1)], quality: 82 }),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: CROWD.has(name) ? [512, 512] : [TEX[kind] * (BIG_PROPS.has(name) ? 2 : 1), TEX[kind] * (BIG_PROPS.has(name) ? 2 : 1)], quality: 82 }),
     meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
   );
   return { before, after: triangles(doc) };
