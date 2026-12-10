@@ -50,3 +50,32 @@ export function setBackButton(visible: boolean, onClick?: () => void): void {
   backEl.addEventListener('click', () => onClick?.());
   document.body.appendChild(backEl);
 }
+
+/** Where the demo video lives (set in Task 10). */
+export const DEMO_VIDEO_URL = '#';
+
+/** Shown instead of the gallery when the browser has no WebGL. */
+export function showNoWebGL(): void {
+  const el = document.createElement('div');
+  el.className = 'nowebgl';
+  el.setAttribute('role', 'alert');
+  el.innerHTML = `<h1>Through the Frame</h1>
+    <p>Through the Frame needs WebGL. Watch the demo video instead.</p>
+    <a class="btn" href="${DEMO_VIDEO_URL}">Watch the demo</a>`;
+  document.body.appendChild(el);
+  document.body.dataset.appReady = '1';
+}
+
+/** Small corner switch between full and light rendering; the choice reloads the page with ?fx=. */
+export function addQualityToggle(current: 'full' | 'cheap'): void {
+  const btn = document.createElement('button');
+  btn.className = 'btn quality';
+  btn.textContent = current === 'full' ? 'Quality: High' : 'Quality: Low';
+  btn.title = current === 'full' ? 'Switch to lighter rendering for slower computers' : 'Switch to full rendering';
+  btn.addEventListener('click', () => {
+    const url = new URL(location.href);
+    url.searchParams.set('fx', current === 'full' ? 'cheap' : 'full');
+    location.href = url.toString();
+  });
+  document.body.appendChild(btn);
+}

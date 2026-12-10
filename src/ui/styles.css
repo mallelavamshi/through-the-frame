@@ -32,3 +32,11 @@ body { font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif; col
 .note-card h3 { margin: 0 0 8px; font-size: 22px; font-weight: 600; font-style: italic; }
 .note-card p { margin: 0; font: 15px/1.55 Georgia, serif; color: #3a332c; }
 .note-close { position: absolute; top: 6px; right: 10px; border: 0; background: none; font-size: 24px; cursor: pointer; color: #5a5148; }
+
+.quality { position: fixed; left: 22px; bottom: 22px; z-index: 10; font-size: 12px; padding: 8px 12px; opacity: 0.75; }
+.quality:hover { opacity: 1; }
+.nowebgl { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; max-width: 520px; padding: 32px 40px;
+  border: 1px solid rgba(232, 193, 112, 0.35); border-radius: 4px; background: rgba(20, 17, 14, 0.9); }
+.nowebgl h1 { margin: 0 0 10px; font-weight: 500; font-size: 38px; }
+.nowebgl p { margin: 0 0 22px; font: 17px/1.5 Georgia, serif; color: var(--muted); }
+.nowebgl .btn { display: inline-block; text-decoration: none; }

@@ -2,12 +2,37 @@ import type { Quality } from './types';
 
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
-/** Render settings for this device: software GL gets half resolution and cheap post effects. */
-export function pickQuality(hints: { dpr: number; renderer: string; override?: 'full' | 'cheap' | null }): Quality {
-  const software = SOFTWARE.test(hints.renderer);
-  const postFx = hints.override ?? (software ? 'cheap' : 'full');
-  const pixelRatio = software && !hints.override ? 0.5 : Math.min(hints.dpr, 1.5);
-  return { pixelRatio, postFx };
+export interface QualityHints {
+  dpr: number;
+  renderer: string;
+  /** navigator.deviceMemory (GB, rounded by the browser), when known. */
+  deviceMemory?: number;
+  /** navigator.hardwareConcurrency, when known. */
+  hardwareConcurrency?: number;
+  override?: 'full' | 'cheap' | null;
+}
+
+/**
+ * Render settings for this device: software GL gets half resolution and cheap post effects; a small
+ * machine (≤ 4 GB and ≤ 4 cores) gets cheap effects at pixel ratio 1; everything else full effects.
+ * The pixel ratio never exceeds min(devicePixelRatio, 1.5).
+ */
+export function pickQuality(hints: QualityHints): Quality {
+  const cap = Math.min(hints.dpr, 1.5);
+  if (hints.override) return { pixelRatio: cap, postFx: hints.override };
+  if (SOFTWARE.test(hints.renderer)) return { pixelRatio: Math.min(0.5, cap), postFx: 'cheap' };
+  const small = (hints.deviceMemory ?? 8) <= 4 && (hints.hardwareConcurrency ?? 8) <= 4;
+  return small ? { pixelRatio: Math.min(1, cap), postFx: 'cheap' } : { pixelRatio: cap, postFx: 'full' };
+}
+
+/** Whether this browser can give us WebGL at all (checked before creating the renderer, which throws). */
+export function detectWebGL(makeCanvas: () => HTMLCanvasElement = () => document.createElement('canvas')): boolean {
+  try {
+    const c = makeCanvas();
+    return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
+  } catch {
+    return false;
+  }
 }
 
 /** The renderer string WebGL reports (unmasked when the browser allows it). */
