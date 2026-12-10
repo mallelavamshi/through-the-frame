@@ -4,6 +4,7 @@ import type { HotspotDef, World } from '../../core/types';
 import { loadAll, loadManifest } from '../../core/assets';
 import { Character } from '../../core/Character';
 import { fitToHeight, measure } from '../../core/fit';
+import { matte } from '../../core/matte';
 import { createPainterlyPass } from '../../post/painterly';
 import { quality } from '../../core/quality';
 import { createSkyDome, SKY, skyDir } from './sky.glsl';
@@ -29,22 +30,6 @@ function towardsViewer(along: number): number {
 /** A point `dist` metres from the start camera in sky direction (azimuth, elevation). */
 function skyPoint(p: THREE.Vector2, dist: number): THREE.Vector3 {
   return skyDir(p).multiplyScalar(dist).add(START);
-}
-
-/**
- * V2Fun textures already carry the painted colour: make them matte and partly self-lit, so the
- * colours read like paint from every side and light only shapes them.
- */
-function matte(obj: THREE.Object3D, glow = 0.45): void {
-  obj.traverse((o) => {
-    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-    if (!m || !('roughness' in m)) return;
-    m.roughness = 1;
-    m.metalness = 0;
-    m.envMapIntensity = 0;
-    if (m.map) { m.emissiveMap = m.map; m.emissive.setScalar(glow); }
-    m.needsUpdate = true;
-  });
 }
 
 /**

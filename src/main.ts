@@ -22,6 +22,9 @@ Object.assign(quality, pickQuality({
   override: fx === 'full' || fx === 'cheap' ? fx : null,
 }));
 renderer.setPixelRatio(quality.pixelRatio);
+// only Seurat's sunlit island casts shadows; software GL skips them
+renderer.shadowMap.enabled = quality.postFx === 'full';
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.setSize(window.innerWidth, window.innerHeight);
 container.appendChild(renderer.domElement);
 
@@ -37,6 +40,7 @@ const manager = new SceneManager(renderer, camera, gallery, controls);
 const realWorlds: Partial<Record<WorldId, () => Promise<World>>> = {
   vangogh: () => import('./worlds/vangogh/VanGoghWorld').then((m) => m.createVanGoghWorld()),
   hokusai: () => import('./worlds/hokusai/HokusaiWorld').then((m) => m.createHokusaiWorld()),
+  seurat: () => import('./worlds/seurat/SeuratWorld').then((m) => m.createSeuratWorld()),
 };
 const stub = params.get('stub');
 for (const id of WORLD_IDS) {
@@ -83,12 +87,15 @@ const toScreen = (v: THREE.Vector3) => {
   debug: {
     paintings: () => WORLD_IDS.map((id) => ({ id, loaded: gallery.loaded[id] })),
     /** Render once and read the centre pixel before the drawing buffer is cleared. */
-    centerPixel: () => {
+    /** RGBA at the centre of the frame, averaged over a size×size patch (dotted worlds need a patch). */
+    centerPixel: (size = 1) => {
       manager.renderNow();
       const gl = renderer.getContext();
-      const px = new Uint8Array(4);
-      gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      return Array.from(px);
+      const px = new Uint8Array(4 * size * size);
+      gl.readPixels((gl.drawingBufferWidth - size) >> 1, (gl.drawingBufferHeight - size) >> 1, size, size, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const sum = [0, 0, 0, 0];
+      for (let i = 0; i < px.length; i++) sum[i & 3] += px[i];
+      return sum.map((v) => Math.round(v / (size * size)));
     },
     screenPos: (id: WorldId) => toScreen(gallery.paintingMeshes[id].getWorldPosition(new THREE.Vector3())),
     hotspotScreenPos: (id: string) => {

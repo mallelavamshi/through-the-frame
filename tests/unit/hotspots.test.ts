@@ -39,4 +39,44 @@ describe('Hotspots', () => {
     expect(after.z - before.z).toBeCloseTo(-7, 5);
     expect(after.y).toBeCloseTo(before.y, 5);
   });
+
+  it('a click on a marker picks that marker even when another hotspot\'s object stands in front', () => {
+    const scene = new THREE.Scene();
+    // far object, its marker at about (0, 2.45, -20)
+    const far = box();
+    far.position.set(0, 1, -20);
+    // a near, wide object that covers the line of sight to the far marker
+    const near = new THREE.Mesh(new THREE.BoxGeometry(4, 6, 1));
+    near.position.set(0, 2, -5);
+    scene.add(far, near);
+    scene.updateMatrixWorld();
+    const h = new Hotspots();
+    h.add({ id: 'far', kind: 'react', title: 'Far', object: far }, scene, 0.5);
+    h.add({ id: 'near', kind: 'react', title: 'Near', object: near }, scene, 0.5);
+    scene.updateMatrixWorld();
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    camera.position.set(0, 2.45, 5);
+    camera.lookAt(0, 2.45, -20);
+    camera.updateMatrixWorld();
+    expect(h.pick(new THREE.Vector2(0, 0), camera)?.id).toBe('far');
+  });
+
+  it('a click on an object with no marker under it still picks the nearest object', () => {
+    const scene = new THREE.Scene();
+    const far = box();
+    far.position.set(0, 1, -20);
+    const near = new THREE.Mesh(new THREE.BoxGeometry(4, 6, 1));
+    near.position.set(0, 2, -5);
+    scene.add(far, near);
+    scene.updateMatrixWorld();
+    const h = new Hotspots();
+    h.add({ id: 'far', kind: 'react', title: 'Far', object: far }, scene, 0.5);
+    h.add({ id: 'near', kind: 'react', title: 'Near', object: near }, scene, 0.5);
+    scene.updateMatrixWorld();
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    camera.position.set(0, 1, 5);
+    camera.lookAt(0, 1, -20);
+    camera.updateMatrixWorld();
+    expect(h.pick(new THREE.Vector2(0, 0), camera)?.id).toBe('near');
+  });
 });

@@ -4,7 +4,7 @@ export interface TTF {
   state(): string;
   debug: {
     paintings(): { id: string; loaded: boolean }[];
-    centerPixel(): number[];
+    centerPixel(size?: number): number[];
     screenPos(id: string): { x: number; y: number };
     entries(): number;
     activeClip(objectName: string): string | null;

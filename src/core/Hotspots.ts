@@ -65,9 +65,10 @@ export class Hotspots {
 
   pick(ndc: THREE.Vector2, camera: THREE.Camera): HotspotDef | null {
     this.raycaster.setFromCamera(ndc, camera);
-    const targets: THREE.Object3D[] = [];
-    for (const e of this.entries) targets.push(e.marker, e.def.object);
-    const hit = this.raycaster.intersectObjects(targets, true)[0];
+    // a visible marker under the pointer wins, even with another hotspot's object in front of it
+    const onMarker = this.raycaster.intersectObjects(this.entries.map((e) => e.marker), false)[0];
+    if (onMarker) return this.entries.find((e) => e.marker === onMarker.object)?.def ?? null;
+    const hit = this.raycaster.intersectObjects(this.entries.map((e) => e.def.object), true)[0];
     if (!hit) return null;
     for (const e of this.entries) {
       let o: THREE.Object3D | null = hit.object;
