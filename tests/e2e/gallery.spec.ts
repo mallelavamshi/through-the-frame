@@ -1,8 +1,5 @@
 import { test, expect } from '@playwright/test';
-
-declare global {
-  interface Window { __ttf: { debug: { paintings(): { id: string; loaded: boolean }[]; centerPixel(): number[] } } }
-}
+import './helpers';
 
 test('gallery shows three loaded paintings and is not a black screen', async ({ page }) => {
   await page.goto('./');

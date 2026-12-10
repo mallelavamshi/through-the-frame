@@ -2,9 +2,13 @@ import * as THREE from 'three';
 import './ui/styles.css';
 import { Gallery } from './gallery/Gallery';
 import { Controls } from './core/Controls';
+import { SceneManager } from './core/SceneManager';
 import { showIntro } from './ui/overlay';
 import { WORLD_IDS } from './content/worlds';
+import { createStubWorld } from './worlds/stub/StubWorld';
+import type { World, WorldId } from './core/types';
 
+const params = new URLSearchParams(location.search);
 const container = document.getElementById('app')!;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -13,25 +17,76 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 container.appendChild(renderer.domElement);
 
-const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.05, 500);
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.05, 2000);
 const gallery = new Gallery(renderer);
 const controls = new Controls(camera, renderer.domElement);
 controls.setPose(gallery.startPose);
 controls.setBounds(gallery.bounds);
 controls.enabled = true;
+const manager = new SceneManager(renderer, camera, gallery, controls);
+
+/** Real worlds are added by their own tasks; until then (or with ?stub) every painting opens a stub world. */
+const realWorlds: Partial<Record<WorldId, () => Promise<World>>> = {};
+const stub = params.get('stub');
+for (const id of WORLD_IDS) {
+  const real = realWorlds[id];
+  manager.register(id, stub || !real ? async () => createStubWorld(id, stub === 'fail') : real);
+}
 showIntro();
 
+// Click (not drag): paintings in the gallery, hotspots inside a world.
+const ndc = new THREE.Vector2();
+const raycaster = new THREE.Raycaster();
+renderer.domElement.addEventListener('click', (e) => {
+  if (controls.dragged) return;
+  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  if (manager.state === 'gallery') {
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObjects(Object.values(gallery.paintingMeshes), false)[0];
+    if (hit) void manager.enter(hit.object.userData.worldId as WorldId);
+  } else if (manager.state === 'world') {
+    const h = manager.hotspots.pick(ndc, camera);
+    if (h) void manager.hotspots.activate(h);
+  }
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.buttons) return;
+  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  let over = false;
+  if (manager.state === 'gallery') {
+    raycaster.setFromCamera(ndc, camera);
+    over = raycaster.intersectObjects(Object.values(gallery.paintingMeshes), false).length > 0;
+  } else if (manager.state === 'world') over = manager.hotspots.pick(ndc, camera) !== null;
+  renderer.domElement.style.cursor = over ? 'pointer' : '';
+});
+
+const toScreen = (v: THREE.Vector3) => {
+  const p = v.clone().project(camera);
+  return { x: ((p.x + 1) / 2) * window.innerWidth, y: ((1 - p.y) / 2) * window.innerHeight };
+};
+
 (window as unknown as { __ttf: unknown }).__ttf = {
+  state: () => manager.state,
+  enter: (id: WorldId) => manager.enter(id),
+  exit: () => manager.exit(),
   debug: {
     paintings: () => WORLD_IDS.map((id) => ({ id, loaded: gallery.loaded[id] })),
     /** Render once and read the centre pixel before the drawing buffer is cleared. */
     centerPixel: () => {
-      renderer.render(gallery.scene, camera);
+      manager.renderNow();
       const gl = renderer.getContext();
       const px = new Uint8Array(4);
       gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       return Array.from(px);
     },
+    screenPos: (id: WorldId) => toScreen(gallery.paintingMeshes[id].getWorldPosition(new THREE.Vector3())),
+    hotspotScreenPos: (id: string) => {
+      const m = manager.hotspots.markerOf(id);
+      return m ? toScreen(m.getWorldPosition(new THREE.Vector3())) : null;
+    },
+    entries: () => manager.entries,
+    cameraXZ: () => ({ x: camera.position.x, z: camera.position.z }),
+    bounds: () => manager.current?.bounds ?? null,
   },
 };
 
@@ -39,6 +94,7 @@ function resize(): void {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  manager.resize(window.innerWidth, window.innerHeight);
 }
 window.addEventListener('resize', resize);
 
@@ -47,7 +103,6 @@ let first = true;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);
   controls.update(dt);
-  gallery.update(dt, clock.elapsedTime);
-  renderer.render(gallery.scene, camera);
+  manager.update(dt, clock.elapsedTime);
   if (first) { first = false; document.body.dataset.appReady = '1'; }
 });
