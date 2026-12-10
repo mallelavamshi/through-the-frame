@@ -10,3 +10,4 @@ submission/video-frames/
 .claude/settings.local.json
 .env
 .env.*
+public/models/_raw/

@@ -104,7 +104,13 @@ export async function step(key, p, body) {
     log(`${key}: ${t.status} ${t.task_uuid}`);
     writeCache(key, { status: 'PENDING', task_uuid: t.task_uuid, _path: p });
   }
-  t = await poll(p, t, key);
+  try {
+    t = await poll(p, t, key);
+  } catch (e) {
+    // a failed task is never resumed: the next run creates a fresh one
+    if (/FAILED/.test(e.message)) writeCache(key, { status: 'FAILED', task_uuid: t.task_uuid, _path: p, error: e.message });
+    throw e;
+  }
   writeCache(key, t);
   return t;
 }
@@ -154,7 +160,8 @@ async function cachedStep(key, p, body) {
 
 /** image → textured mesh (→ rig → motions) for one asset. */
 export async function runAsset(a) {
-  const id = `${a.world}.${a.name}`;
+  // bumping an asset's `v` regenerates it under new cache keys (old results stay cached)
+  const id = a.v ? `${a.world}.${a.name}#v${a.v}` : `${a.world}.${a.name}`;
   const img = await cachedStep(`${id}:image`, 'images/generations', {
     prompt: a.image, model: 'gpt-image-2.6-sunburst', size: a.character ? '864x1152' : '1024x1024',
   });
