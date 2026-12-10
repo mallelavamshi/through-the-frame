@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build && node tools/check-size.mjs",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "deploy": "npm run build && gh-pages -d dist --nojekyll -u \"mallelavamshi <92425635+mallelavamshi@users.noreply.github.com>\" -m \"deploy\""
   },
   "dependencies": {
     "three": "^0.187.0"
