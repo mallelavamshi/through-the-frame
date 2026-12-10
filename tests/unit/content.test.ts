@@ -32,3 +32,12 @@ describe('WORLD_INFO', () => {
     });
   }
 });
+
+describe('titleLines', () => {
+  it('gives each painting a title line and an artist · year line for its wall board', async () => {
+    const { titleLines } = await import('../../src/content/worlds');
+    expect(titleLines('vangogh')).toEqual(['Road with Cypress and Star', 'Vincent van Gogh · 1890']);
+    expect(titleLines('hokusai')).toEqual(['Under the Wave off Kanagawa', 'Katsushika Hokusai · c. 1830–32']);
+    expect(titleLines('seurat')).toEqual(['A Sunday on La Grande Jatte', 'Georges Seurat · 1884–86']);
+  });
+});

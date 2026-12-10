@@ -39,3 +39,9 @@ export const WORLD_INFO: Record<WorldId, WorldInfo> = {
     aspect: 2048 / 1364,
   },
 };
+
+/** The two lines of lettering on the wall above a painting: its title, then "Artist · year". */
+export function titleLines(id: WorldId): [string, string] {
+  const i = WORLD_INFO[id];
+  return [i.title, `${i.artist} · ${i.year}`];
+}

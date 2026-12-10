@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { CameraPose, WalkBounds, WorldId } from '../core/types';
-import { WORLD_IDS, WORLD_INFO } from '../content/worlds';
+import { WORLD_IDS, WORLD_INFO, titleLines } from '../content/worlds';
 import { framePose } from '../core/Transition';
 import { loadGLB, loadManifest, url } from '../core/assets';
 import { fitToLength } from '../core/fit';
@@ -40,6 +40,66 @@ function placardTexture(id: WorldId): THREE.CanvasTexture {
   return t;
 }
 
+/** Big wall lettering above a painting: the title in italic serif, the artist and year beneath, a gold rule between. */
+function titleTexture(id: WorldId): THREE.CanvasTexture {
+  const [title, byline] = titleLines(id);
+  const c = document.createElement('canvas');
+  c.width = 2048; c.height = 512;
+  const g = c.getContext('2d')!;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  let size = 168;
+  g.font = `italic 500 ${size}px Georgia, 'Times New Roman', serif`;
+  while (g.measureText(title).width > 1960 && size > 90) { size -= 6; g.font = `italic 500 ${size}px Georgia, 'Times New Roman', serif`; }
+  g.fillStyle = '#2b2119';
+  g.fillText(title, 1024, 230);
+  g.fillStyle = '#9c7a3c';
+  g.fillRect(824, 318, 400, 6);
+  g.font = "500 92px Georgia, 'Times New Roman', serif";
+  g.fillStyle = '#5b4630';
+  g.fillText(byline.toUpperCase().replace(' · ', '  ·  '), 1024, 452);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** Oak floor: long planks with grain, drawn once into a canvas. */
+function oakTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 1024;
+  const g = c.getContext('2d')!;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const rows = 8, h = 1024 / rows;
+  for (let r = 0; r < rows; r++) {
+    let x = -rnd() * 400;
+    while (x < 1024) {
+      const len = 380 + rnd() * 420;
+      const l = 31 + rnd() * 5, s = 36 + rnd() * 7;
+      g.fillStyle = `hsl(30, ${s}%, ${l}%)`;
+      g.fillRect(x, r * h, len, h);
+      for (let k = 0; k < 14; k++) {
+        g.strokeStyle = `rgba(70, 40, 18, ${0.05 + rnd() * 0.08})`;
+        g.lineWidth = 1 + rnd() * 2;
+        const y = r * h + rnd() * h;
+        g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + len * 0.3, y + (rnd() - 0.5) * 10, x + len * 0.7, y + (rnd() - 0.5) * 10, x + len, y); g.stroke();
+      }
+      g.fillStyle = 'rgba(40, 24, 12, 0.55)';
+      g.fillRect(x, r * h, 2, h);
+      x += len;
+    }
+    g.fillStyle = 'rgba(40, 24, 12, 0.6)';
+    g.fillRect(0, r * h, 1024, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(5, 6.2);
+  t.anisotropy = 8;
+  return t;
+}
+
 function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number) {
   let line = '';
   for (const word of text.split(' ')) {
@@ -58,16 +118,19 @@ export class Gallery {
 
   constructor(renderer: THREE.WebGLRenderer) {
     const s = this.scene;
-    s.background = new THREE.Color('#0d0b0a');
-    s.fog = new THREE.Fog('#0d0b0a', 9, 22);
+    s.background = new THREE.Color('#1a1612');
     const pmrem = new THREE.PMREMGenerator(renderer);
     s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    s.environmentIntensity = 0.12;
+    s.environmentIntensity = 0.45;
 
     this.buildRoom();
     for (const id of WORLD_IDS) this.buildPainting(id, renderer);
 
-    s.add(new THREE.HemisphereLight('#f6e7cf', '#20160f', 0.35));
+    // daylight from the skylight, warm bounce from the oak floor
+    s.add(new THREE.HemisphereLight('#fff3e0', '#7a5a3c', 1.25));
+    const sky = new THREE.DirectionalLight('#fff6e8', 1.1);
+    sky.position.set(1.5, 8, 2.5);
+    s.add(sky);
   }
 
   framePoseFor(id: WorldId, aspect: number): CameraPose {
@@ -79,9 +142,10 @@ export class Gallery {
   update(_dt: number, _t: number): void {}
 
   private buildRoom(): void {
-    const wallMat = new THREE.MeshStandardMaterial({ color: '#3a2f2a', roughness: 0.95 });
-    const floorMat = new THREE.MeshStandardMaterial({ color: '#2a1d14', roughness: 0.55, metalness: 0.0 });
-    const ceilMat = new THREE.MeshStandardMaterial({ color: '#141110', roughness: 1 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: '#d9cdb6', roughness: 0.92 });
+    const floorMat = new THREE.MeshStandardMaterial({ map: oakTexture(), roughness: 0.42, metalness: 0.0, envMapIntensity: 0.8 });
+    // the ceiling only sees floor bounce from the hemisphere light: give it its own soft glow
+    const ceilMat = new THREE.MeshStandardMaterial({ color: '#efe9de', roughness: 1, emissive: '#cfc6b6', emissiveIntensity: 0.55 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), floorMat);
     floor.rotation.x = -Math.PI / 2;
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), ceilMat);
@@ -93,8 +157,20 @@ export class Gallery {
     left.rotation.y = Math.PI / 2; left.position.set(-ROOM.w / 2, ROOM.h / 2, 0);
     const right = left.clone(); right.rotation.y = -Math.PI / 2; right.position.x = ROOM.w / 2;
     // skirting board
-    const skirt = new THREE.Mesh(new THREE.BoxGeometry(ROOM.w, 0.14, 0.03), new THREE.MeshStandardMaterial({ color: '#17110d', roughness: 0.6 }));
-    skirt.position.set(0, 0.07, BACK_Z + 0.015);
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(ROOM.w, 0.16, 0.03), new THREE.MeshStandardMaterial({ color: '#3b2a1d', roughness: 0.5 }));
+    skirt.position.set(0, 0.08, BACK_Z + 0.015);
+    // skylight: a glowing panel recessed in the ceiling
+    const skylight = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w * 0.62, ROOM.d * 0.42), new THREE.MeshBasicMaterial({ color: '#fffaf0' }));
+    skylight.rotation.x = Math.PI / 2;
+    skylight.position.set(0, ROOM.h - 0.01, -0.3);
+    const rimMat = new THREE.MeshStandardMaterial({ color: '#e4dccd', roughness: 0.8, emissive: '#b8ad9a', emissiveIntensity: 0.4 });
+    const sw = ROOM.w * 0.62, sd = ROOM.d * 0.42;
+    for (const [w, d, x, z] of [[sw + 0.3, 0.15, 0, -0.3 - sd / 2], [sw + 0.3, 0.15, 0, -0.3 + sd / 2], [0.15, sd, -sw / 2, -0.3], [0.15, sd, sw / 2, -0.3]]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, d), rimMat);
+      bar.position.set(x, ROOM.h - 0.09, z);
+      this.scene.add(bar);
+    }
+    this.scene.add(skylight);
     // a plain bench until the V2Fun one arrives (it loads in the background, never blocking the gallery)
     const bench = new THREE.Group();
     bench.name = 'bench';
@@ -121,7 +197,7 @@ export class Gallery {
     const tex = new THREE.TextureLoader().load(url(WORLD_INFO[id].painting), () => { this.loaded[id] = true; });
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.32 });
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.12 });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sz.w, sz.h), mat);
     mesh.name = `painting:${id}`;
     mesh.userData.worldId = id;
@@ -154,6 +230,11 @@ export class Gallery {
     const placard = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.21), new THREE.MeshStandardMaterial({ map: placardTexture(id), roughness: 0.9, emissive: '#ffffff', emissiveMap: placardTexture(id), emissiveIntensity: 0.15 }));
     placard.position.set(X[id] + sz.w / 2 + 0.42, 1.25, BACK_Z + 0.02);
 
-    this.scene.add(mesh, frame, spot, spot.target, placard);
+    // big lettering on the wall above the frame
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85), new THREE.MeshBasicMaterial({ map: titleTexture(id), transparent: true, depthWrite: false }));
+    board.name = `title:${id}`;
+    board.position.set(X[id], PAINT_Y + sz.h / 2 + 0.62, BACK_Z + 0.02);
+
+    this.scene.add(mesh, frame, spot, spot.target, placard, board);
   }
 }

@@ -14,4 +14,8 @@ test('gallery shows three loaded paintings and is not a black screen', async ({ 
   const px = await page.evaluate(() => window.__ttf.debug.centerPixel());
   expect(px[0] + px[1] + px[2]).toBeGreaterThan(30);
   await expect(page.getByText('Click a painting to step inside')).toBeVisible();
+  // a bright, warm gallery: the whole view (walls, floor, paintings) averages well above a dim room
+  const all = await page.evaluate(() => window.__ttf.debug.centerPixel(600));
+  const lum = 0.2126 * all[0] + 0.7152 * all[1] + 0.0722 * all[2];
+  expect(lum).toBeGreaterThan(85);
 });
