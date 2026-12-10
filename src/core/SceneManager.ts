@@ -12,6 +12,7 @@ import { url } from './assets';
 import type { Gallery } from '../gallery/Gallery';
 import { WORLD_INFO } from '../content/worlds';
 import * as ui from '../ui/overlay';
+import { sound } from './Sound';
 
 interface Anim { t: number; dur: number; step(k: number): void; resolve(): void }
 
@@ -115,6 +116,8 @@ export class SceneManager {
     // Match cut: the painting on screen dissolves into the live world behind it.
     this.overlay.show(url(WORLD_INFO[id].painting), this.paintingRectNdc(id, framed), this.camera.aspect);
     this.overlay.setProgress(0);
+    sound.oneShot('warp_in');
+    sound.setPlace(id);
     this.showWorld(world);
     this.applyPose(world.startPose);
     await this.tween(TIMING.dissolve, (k) => this.overlay.setProgress(k));
@@ -139,7 +142,9 @@ export class SceneManager {
 
     const framed = this.gallery.framePoseFor(world.id, this.camera.aspect);
     this.overlay.show(url(WORLD_INFO[world.id].painting), this.paintingRectNdc(world.id, framed), this.camera.aspect);
+    sound.oneShot('warp_out');
     await this.tween(TIMING.reform, (k) => this.overlay.setProgress(1 - k));
+    sound.setPlace('gallery');
     this.showGallery();
     this.applyPose(framed);
     this.overlay.hide();

@@ -42,6 +42,13 @@ export class Controls {
     window.addEventListener('blur', () => this.keys.clear());
   }
 
+  /** True while a walk key is held and walking is allowed (drives the footsteps). */
+  get moving(): boolean {
+    if (!this.enabled) return false;
+    for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) if (this.keys.has(k)) return true;
+    return false;
+  }
+
   setBounds(b: WalkBounds | null): void {
     this.bounds = b;
   }

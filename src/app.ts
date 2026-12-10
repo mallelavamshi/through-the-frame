@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { Gallery } from './gallery/Gallery';
 import { Controls } from './core/Controls';
 import { SceneManager } from './core/SceneManager';
-import { addQualityToggle, showIntro } from './ui/overlay';
+import { addQualityToggle, addSoundToggle, showIntro } from './ui/overlay';
+import { sound } from './core/Sound';
 import { addBehindButton } from './gallery/BehindTheFrame';
 import { WORLD_IDS } from './content/worlds';
 import { createStubWorld } from './worlds/stub/StubWorld';
@@ -51,6 +52,10 @@ for (const id of WORLD_IDS) {
 }
 showIntro();
 addQualityToggle(quality.postFx);
+addSoundToggle(sound);
+sound.setPlace('gallery');
+// audio may only start after a gesture: the first click or key unlocks it
+for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => sound.unlock(), { capture: true });
 addBehindButton(() => (manager.state === 'world' ? manager.current?.id ?? null : null));
 
 // Click (not drag): paintings in the gallery, hotspots inside a world.
@@ -138,6 +143,8 @@ renderer.setAnimationLoop((now) => {
     manager.setPixelRatio(ratio);
   }
   controls.update(dt);
+  sound.setWalking(controls.moving);
+  sound.update(dt);
   manager.update(dt, timer.getElapsed());
   if (first) { first = false; document.body.dataset.appReady = '1'; }
 });

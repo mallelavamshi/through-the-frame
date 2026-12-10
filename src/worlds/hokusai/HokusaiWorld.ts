@@ -8,6 +8,7 @@ import { quality } from '../../core/quality';
 import { createUkiyoePasses } from '../../post/ukiyoe';
 import { createOcean, oceanHeight } from './ocean.glsl';
 import { buildGreatWave, faceHeight } from './wave';
+import { sound } from '../../core/Sound';
 
 /** Where a boat floats: on the swell, or on the great wave's face where that is higher. */
 function seaLevel(x: number, z: number, t: number): number {
@@ -177,6 +178,7 @@ export function createHokusaiWorld(): World {
       body: 'The first print in Hokusai\'s series Thirty-six Views of Mount Fuji, made around 1830–32, when he was about seventy. Its blue is Prussian blue, a synthetic European pigment newly available to Japanese printers; the publisher advertised it for the New Year of 1831.',
       object: waveSpot,
       markerScale: 3.5,
+      onActivate: () => sound.oneShot('hk_crash'),
     },
     {
       id: 'fuji',

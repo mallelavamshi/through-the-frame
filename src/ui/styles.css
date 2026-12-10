@@ -61,3 +61,5 @@ body { font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif; col
 .behind-steps figcaption b { display: block; color: #1d1a17; font-weight: 600; }
 .behind-arrow { font-size: 22px; color: #a3311f; }
 .behind-foot { margin: 18px 0 0; font: 13px system-ui, sans-serif; color: #7a6a58; }
+.sound-toggle { position: fixed; left: 150px; bottom: 22px; z-index: 10; font-size: 12px; padding: 8px 12px; opacity: 0.75; }
+.sound-toggle:hover { opacity: 1; }

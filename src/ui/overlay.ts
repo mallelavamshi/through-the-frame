@@ -79,3 +79,13 @@ export function addQualityToggle(current: 'full' | 'cheap'): void {
   });
   document.body.appendChild(btn);
 }
+
+/** "Sound: On / Off" corner switch; the choice is remembered. */
+export function addSoundToggle(s: { muted: boolean; setMuted(m: boolean): void }): void {
+  const btn = document.createElement('button');
+  btn.className = 'btn sound-toggle';
+  const label = () => { btn.textContent = s.muted ? 'Sound: Off' : 'Sound: On'; };
+  label();
+  btn.addEventListener('click', () => { s.setMuted(!s.muted); label(); });
+  document.body.appendChild(btn);
+}
