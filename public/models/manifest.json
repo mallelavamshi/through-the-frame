@@ -1,0 +1,19 @@
+{
+  "gallery": {
+    "bench": {
+      "url": "models/gallery/bench.glb",
+      "bytes": 275940,
+      "animations": []
+    }
+  },
+  "vangogh": {
+    "walker1": {
+      "url": "models/vangogh/walker1.glb",
+      "bytes": 745328,
+      "animations": [
+        "walk",
+        "wave"
+      ]
+    }
+  }
+}

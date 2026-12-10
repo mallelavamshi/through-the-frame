@@ -1,0 +1,57 @@
+// Every V2Fun asset the worlds use: prompt for V2Fun AI Image → Image→3D (→ auto-rig → motions).
+const VG = "painted in the style of Vincent van Gogh's 1890 paintings: thick impasto brushstrokes, swirling strokes, cobalt blue, ochre and chrome yellow";
+const HK = "in the style of Katsushika Hokusai's ukiyo-e woodblock print The Great Wave: flat Prussian blue and indigo, cream paper tones, bold black outlines";
+const SE = "in the style of Georges Seurat's pointillism in A Sunday on La Grande Jatte: tiny dots of pure colour, soft greens, warm afternoon sunlight";
+
+const person = (subject, style) =>
+  `${subject}, ${style}, full body, standing in a T-pose with both arms straight out to the sides at shoulder height, palms down, legs slightly apart, front view facing the camera, plain light grey background, no shadow`;
+const thing = (subject, style) =>
+  `${subject}, ${style}, a single object, the whole object visible, three-quarter view, centered, plain light grey background, no ground, no shadow`;
+
+/** @type {{world:string,name:string,image:string,character?:boolean,motions?:string[]}[]} */
+export const ASSETS = [
+  { world: 'gallery', name: 'bench', image: thing('a museum gallery bench of dark walnut wood with a deep green leather cushion', 'realistic, softly lit') },
+
+  { world: 'vangogh', name: 'walker1', character: true, motions: ['walk', 'wave'],
+    image: person('a 19th-century French peasant man in a blue work jacket, flat cap and brown trousers', VG) },
+  { world: 'vangogh', name: 'walker2', character: true, motions: ['walk', 'wave'],
+    image: person('a 19th-century Provençal farm worker in a yellow straw hat, white shirt and blue trousers', VG) },
+  { world: 'vangogh', name: 'cypress', image: thing('a tall flame-shaped cypress tree, dark green and black, twisting upward like a flame', VG) },
+  { world: 'vangogh', name: 'inn', image: thing('a small Provençal country inn with a red tile roof and warmly lit yellow windows at night', VG) },
+  { world: 'vangogh', name: 'cart', image: thing('a two-wheeled wooden farm cart', VG) },
+  { world: 'vangogh', name: 'horse', image: thing('a calm white farm horse standing in profile, wearing a harness', VG) },
+
+  { world: 'hokusai', name: 'boat', image: thing('a long narrow Edo-period Japanese oshiokuri-bune fast cargo boat, wooden hull, empty', HK) },
+  { world: 'hokusai', name: 'rower1', character: true, motions: ['row', 'brace'],
+    image: person('an Edo-period Japanese oarsman in an indigo short kimono and white headband', HK) },
+  { world: 'hokusai', name: 'rower2', character: true, motions: ['row', 'brace'],
+    image: person('an Edo-period Japanese boatman in a pale blue short kimono and dark trousers, bare feet', HK) },
+  { world: 'hokusai', name: 'rower3', character: true, motions: ['row', 'brace'],
+    image: person('an Edo-period Japanese fisherman in a striped indigo jacket with a straw hat on his back', HK) },
+
+  { world: 'seurat', name: 'parasol_lady', character: true, motions: ['stroll', 'wave'],
+    image: person('an 1880s Parisian woman in a long dark bustle dress and small hat', SE) },
+  { world: 'seurat', name: 'tophat_man', character: true, motions: ['walk', 'wave'],
+    image: person('an 1880s Parisian gentleman in a black top hat and dark frock coat with a cane', SE) },
+  { world: 'seurat', name: 'fisher', character: true, motions: ['fish', 'wave'],
+    image: person('an 1880s French woman in an orange-brown dress and bonnet', SE) },
+  { world: 'seurat', name: 'girl', character: true, motions: ['skip', 'wave'],
+    image: person('a young girl in a white summer dress, 1880s Paris', SE) },
+  { world: 'seurat', name: 'tree1', image: thing('a tall leafy riverbank tree with a slender trunk and a broad green crown', SE) },
+  { world: 'seurat', name: 'tree2', image: thing('a rounded leafy park tree with a dark trunk, dappled light and shadow', SE) },
+  { world: 'seurat', name: 'dog', image: thing('a small black pug dog standing, side view', SE) },
+  { world: 'seurat', name: 'monkey', image: thing('a small capuchin monkey on all fours, side view', SE) },
+  { world: 'seurat', name: 'sailboat', image: thing('a small white sailboat with one triangular sail', SE) },
+];
+
+/** Motion name → the user's clip number in mocap/ (preferred) and a V2Fun library search (fallback). */
+export const MOTIONS = {
+  walk:   { clip: '1', search: 'a man walks forward slowly and naturally' },
+  wave:   { clip: '2', search: 'a person stands and waves hello with one hand' },
+  row:    { clip: '3', search: 'kneeling and rowing a boat with an oar' },
+  brace:  { clip: '4', search: 'crouch down and look up in fear' },
+  stroll: { clip: '5', search: 'a woman strolls slowly and elegantly' },
+  fish:   { clip: '6', search: 'standing and casting a fishing rod' },
+  skip:   { clip: '7', search: 'a child skips happily forward' },
+  idle:   { search: 'standing idle breathing' },
+};

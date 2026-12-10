@@ -8,3 +8,5 @@ submission/video-frames/
 .superpowers/
 .remember/
 .claude/settings.local.json
+.env
+.env.*
