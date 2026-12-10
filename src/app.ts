@@ -3,6 +3,7 @@ import { Gallery } from './gallery/Gallery';
 import { Controls } from './core/Controls';
 import { SceneManager } from './core/SceneManager';
 import { addQualityToggle, showIntro } from './ui/overlay';
+import { addBehindButton } from './gallery/BehindTheFrame';
 import { WORLD_IDS } from './content/worlds';
 import { createStubWorld } from './worlds/stub/StubWorld';
 import type { World, WorldId } from './core/types';
@@ -50,6 +51,7 @@ for (const id of WORLD_IDS) {
 }
 showIntro();
 addQualityToggle(quality.postFx);
+addBehindButton(() => (manager.state === 'world' ? manager.current?.id ?? null : null));
 
 // Click (not drag): paintings in the gallery, hotspots inside a world.
 const ndc = new THREE.Vector2();

@@ -40,3 +40,24 @@ body { font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif; col
 .nowebgl h1 { margin: 0 0 10px; font-weight: 500; font-size: 38px; }
 .nowebgl p { margin: 0 0 22px; font: 17px/1.5 Georgia, serif; color: var(--muted); }
 .nowebgl .btn { display: inline-block; text-decoration: none; }
+
+.behind-open { position: fixed; right: 22px; bottom: 22px; z-index: 10; }
+.behind { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(8, 7, 6, 0.6); backdrop-filter: blur(3px); }
+.behind-card { position: relative; width: min(1180px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; padding: 28px 34px 22px;
+  background: #efe8da; color: #1d1a17; border-radius: 3px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55); }
+.behind-card h2 { margin: 0 0 6px; font-size: 34px; font-weight: 500; }
+.behind-lede { margin: 0 0 16px; font: 16px/1.5 Georgia, serif; color: #4a4037; max-width: 760px; }
+.behind-close { position: absolute; top: 10px; right: 14px; border: 0; background: none; font-size: 30px; cursor: pointer; color: #5a5148; }
+.behind-tabs { display: flex; gap: 4px; border-bottom: 1px solid #cdbfa6; margin-bottom: 14px; }
+.behind-tabs button { font: 500 15px system-ui, sans-serif; letter-spacing: 0.03em; padding: 9px 16px; border: 0; background: none; color: #6a5f53;
+  border-bottom: 2px solid transparent; cursor: pointer; }
+.behind-tabs button[aria-selected="true"] { color: #1d1a17; border-bottom-color: #a3311f; }
+.behind-painting { margin: 0 0 10px; font-style: italic; font-size: 19px; color: #3a332c; }
+.behind-chain h4 { margin: 12px 0 8px; font: 600 13px system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #7a6a58; }
+.behind-steps { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.behind-steps figure { margin: 0; width: 200px; }
+.behind-steps img { display: block; width: 200px; height: 200px; object-fit: contain; background: #e6dcc8; border-radius: 2px; }
+.behind-steps figcaption { padding-top: 6px; font: 12px/1.35 system-ui, sans-serif; color: #5a5148; }
+.behind-steps figcaption b { display: block; color: #1d1a17; font-weight: 600; }
+.behind-arrow { font-size: 22px; color: #a3311f; }
+.behind-foot { margin: 18px 0 0; font: 13px system-ui, sans-serif; color: #7a6a58; }

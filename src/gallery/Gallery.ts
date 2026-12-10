@@ -3,7 +3,9 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { CameraPose, WalkBounds, WorldId } from '../core/types';
 import { WORLD_IDS, WORLD_INFO } from '../content/worlds';
 import { framePose } from '../core/Transition';
-import { url } from '../core/assets';
+import { loadGLB, loadManifest, url } from '../core/assets';
+import { fitToLength } from '../core/fit';
+import { matte } from '../core/matte';
 
 const ROOM = { w: 13, h: 4.2, d: 9 };
 const BACK_Z = -ROOM.d / 2;
@@ -93,7 +95,7 @@ export class Gallery {
     // skirting board
     const skirt = new THREE.Mesh(new THREE.BoxGeometry(ROOM.w, 0.14, 0.03), new THREE.MeshStandardMaterial({ color: '#17110d', roughness: 0.6 }));
     skirt.position.set(0, 0.07, BACK_Z + 0.015);
-    // bench placeholder (replaced by the V2Fun bench when available)
+    // a plain bench until the V2Fun one arrives (it loads in the background, never blocking the gallery)
     const bench = new THREE.Group();
     bench.name = 'bench';
     const wood = new THREE.MeshStandardMaterial({ color: '#4a3020', roughness: 0.5 });
@@ -102,6 +104,16 @@ export class Gallery {
     bench.add(seat);
     bench.position.set(0, 0, 0.9);
     this.scene.add(floor, ceil, back, front, left, right, skirt, bench);
+    void loadManifest()
+      .then((m) => (m.gallery?.bench ? loadGLB(m.gallery.bench.url) : null))
+      .then((g) => {
+        if (!g) return;
+        const v2fun = fitToLength(g.scene, 2.2);
+        matte(v2fun, 0.15);
+        bench.clear();
+        bench.add(v2fun);
+      })
+      .catch(() => { /* keep the plain bench */ });
   }
 
   private buildPainting(id: WorldId, renderer: THREE.WebGLRenderer): void {
