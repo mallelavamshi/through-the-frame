@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { fitToHeight, measure, longAxisYaw } from '../../src/core/fit';
+import { fitToHeight, fitToLength, measure, longAxisYaw } from '../../src/core/fit';
 
 const box = (w: number, h: number, d: number, at: THREE.Vector3Tuple = [0, 0, 0]) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d));
@@ -37,6 +37,12 @@ describe('fit helpers', () => {
     expect(b.max.y - b.min.y).toBeCloseTo(4, 5);
     expect(b.min.y).toBeCloseTo(0, 5);
     expect((b.min.x + b.max.x) / 2).toBeCloseTo(0, 5);
+  });
+  it('fitToLength scales by the longest horizontal side and still stands the model on y=0', () => {
+    const b = measure(fitToLength(box(1, 2, 6), 12));
+    expect(b.max.z - b.min.z).toBeCloseTo(12, 5);
+    expect(b.max.y - b.min.y).toBeCloseTo(4, 5);
+    expect(b.min.y).toBeCloseTo(0, 5);
   });
   it('longAxisYaw turns a model so its longest horizontal side runs along a direction', () => {
     expect(longAxisYaw(box(4, 1, 1), 0)).toBeCloseTo(Math.PI / 2, 5); // long X axis → face +Z: quarter turn

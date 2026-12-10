@@ -17,6 +17,7 @@ export class Character {
 
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions = new Map<string, THREE.AnimationAction>();
+  private readonly pingPong = new Set<string>();
   private reacting: { action: THREE.AnimationAction; listener: (e: { action: THREE.AnimationAction }) => void; resolve: () => void } | null = null;
   private path: { points: THREE.Vector3[]; speed: number; loop: boolean; seg: number; t: number } | null = null;
 
@@ -44,14 +45,21 @@ export class Character {
     return this.actions.get(name);
   }
 
-  play(name: string, opts: { loop?: boolean; fade?: number } = {}): void {
+  /**
+   * Play `name`: looping by default, once with `loop: false`. `pingPong` loops forward and back
+   * (remembered for the clip, so a reaction returns to it the same way).
+   */
+  play(name: string, opts: { loop?: boolean; fade?: number; pingPong?: boolean } = {}): void {
     const next = this.actions.get(name);
     if (!next) return;
     const { loop = true, fade = 0.3 } = opts;
+    if (opts.pingPong !== undefined) {
+      if (opts.pingPong) this.pingPong.add(name); else this.pingPong.delete(name);
+    }
     const prev = this.current ? this.actions.get(this.current) : undefined;
     if (prev === next && next.isRunning() && loop) return;
     next.reset();
-    next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+    next.setLoop(!loop ? THREE.LoopOnce : this.pingPong.has(name) ? THREE.LoopPingPong : THREE.LoopRepeat, Infinity);
     next.clampWhenFinished = !loop;
     next.fadeIn(fade).play();
     if (prev && prev !== next) prev.fadeOut(fade);

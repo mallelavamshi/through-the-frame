@@ -36,6 +36,7 @@ const manager = new SceneManager(renderer, camera, gallery, controls);
 /** Real worlds are added by their own tasks; until then (or with ?stub) every painting opens a stub world. */
 const realWorlds: Partial<Record<WorldId, () => Promise<World>>> = {
   vangogh: () => import('./worlds/vangogh/VanGoghWorld').then((m) => m.createVanGoghWorld()),
+  hokusai: () => import('./worlds/hokusai/HokusaiWorld').then((m) => m.createHokusaiWorld()),
 };
 const stub = params.get('stub');
 for (const id of WORLD_IDS) {

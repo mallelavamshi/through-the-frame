@@ -37,3 +37,12 @@ export function longAxisYaw(model: THREE.Object3D, dir: number): number {
   const b = measure(model);
   return dir + (b.max.x - b.min.x > b.max.z - b.min.z ? Math.PI / 2 : 0);
 }
+
+/** Like fitToHeight, but scales so the longest horizontal side is `length` (boats, carts). */
+export function fitToLength(model: THREE.Object3D, length: number): THREE.Group {
+  model.removeFromParent();
+  model.updateMatrixWorld(true);
+  const b = measure(model);
+  const long = Math.max(b.max.x - b.min.x, b.max.z - b.min.z, 1e-6);
+  return fitToHeight(model, (b.max.y - b.min.y) * (length / long));
+}

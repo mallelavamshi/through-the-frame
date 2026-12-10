@@ -34,6 +34,25 @@ describe('Character', () => {
     expect(c.action('walk')!.isRunning()).toBe(true);
   });
 
+  it('play() with pingPong runs the clip forward then backward instead of jumping back to the start', async () => {
+    const c = Character.fromGLTF(rig());
+    c.play('walk', { pingPong: true, fade: 0 });
+    expect(c.action('walk')!.loop).toBe(THREE.LoopPingPong);
+    await run(c, 1.6); // 1.2 s forward, then 0.4 s back: the pose is the one at 0.8 s
+    // the test clip moves the hips from y = 1 to 1.1 over its 1.2 s
+    expect(c.root.getObjectByName('Hips')!.position.y).toBeCloseTo(1 + 0.1 * (0.8 / 1.2), 2);
+  });
+
+  it('react() returns to a ping-pong clip still ping-ponging', async () => {
+    const c = Character.fromGLTF(rig());
+    c.play('walk', { pingPong: true });
+    await c.react('bow', 'walk');
+    const p = c.react('wave', 'walk');
+    await run(c, 2.2);
+    await p;
+    expect(c.action('walk')!.loop).toBe(THREE.LoopPingPong);
+  });
+
   it('react() plays once, resolves after the clip, then returns to the given clip', async () => {
     const c = Character.fromGLTF(rig());
     c.play('walk');
