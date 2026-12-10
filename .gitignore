@@ -1,0 +1,13 @@
+node_modules/
+dist/
+mocap/
+raw/
+test-results/
+playwright-report/
+submission/video-frames/
+.superpowers/
+.remember/
+.claude/settings.local.json
+.env
+.env.*
+public/models/_raw/

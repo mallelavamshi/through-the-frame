@@ -1,0 +1,137 @@
+{
+  "gallery": {
+    "bench": {
+      "url": "models/gallery/bench.glb",
+      "bytes": 275940,
+      "animations": []
+    }
+  },
+  "vangogh": {
+    "walker1": {
+      "url": "models/vangogh/walker1.glb",
+      "bytes": 745328,
+      "animations": [
+        "walk",
+        "wave"
+      ]
+    },
+    "cart": {
+      "url": "models/vangogh/cart.glb",
+      "bytes": 479784,
+      "animations": []
+    },
+    "horse": {
+      "url": "models/vangogh/horse.glb",
+      "bytes": 626880,
+      "animations": []
+    },
+    "walker2": {
+      "url": "models/vangogh/walker2.glb",
+      "bytes": 805092,
+      "animations": [
+        "walk",
+        "wave"
+      ]
+    },
+    "cypress": {
+      "url": "models/vangogh/cypress.glb",
+      "bytes": 1026096,
+      "animations": []
+    },
+    "inn": {
+      "url": "models/vangogh/inn.glb",
+      "bytes": 1121816,
+      "animations": []
+    }
+  },
+  "seurat": {
+    "dog": {
+      "url": "models/seurat/dog.glb",
+      "bytes": 560856,
+      "animations": []
+    },
+    "monkey": {
+      "url": "models/seurat/monkey.glb",
+      "bytes": 520908,
+      "animations": []
+    },
+    "sailboat": {
+      "url": "models/seurat/sailboat.glb",
+      "bytes": 463976,
+      "animations": []
+    },
+    "tree1": {
+      "url": "models/seurat/tree1.glb",
+      "bytes": 1164128,
+      "animations": []
+    },
+    "tree2": {
+      "url": "models/seurat/tree2.glb",
+      "bytes": 1192384,
+      "animations": []
+    },
+    "fisher": {
+      "url": "models/seurat/fisher.glb",
+      "bytes": 665460,
+      "animations": [
+        "fish",
+        "idle"
+      ]
+    },
+    "girl": {
+      "url": "models/seurat/girl.glb",
+      "bytes": 774428,
+      "animations": [
+        "skip",
+        "wave"
+      ]
+    },
+    "parasol_lady": {
+      "url": "models/seurat/parasol_lady.glb",
+      "bytes": 730236,
+      "animations": [
+        "stroll",
+        "wave"
+      ]
+    },
+    "tophat_man": {
+      "url": "models/seurat/tophat_man.glb",
+      "bytes": 686668,
+      "animations": [
+        "stroll",
+        "wave"
+      ]
+    }
+  },
+  "hokusai": {
+    "rower1": {
+      "url": "models/hokusai/rower1.glb",
+      "bytes": 740216,
+      "animations": [
+        "brace",
+        "row"
+      ]
+    },
+    "rower2": {
+      "url": "models/hokusai/rower2.glb",
+      "bytes": 787124,
+      "animations": [
+        "brace",
+        "row"
+      ]
+    },
+    "rower3": {
+      "url": "models/hokusai/rower3.glb",
+      "bytes": 742048,
+      "animations": [
+        "brace",
+        "row"
+      ]
+    },
+    "boat": {
+      "url": "models/hokusai/boat.glb",
+      "bytes": 651468,
+      "animations": []
+    }
+  }
+}
