@@ -38,11 +38,11 @@ describe('the drone shot', () => {
     expect(doorOpen(MUSEUM.facadeZ + 8)).toBeLessThan(1);
   });
 
-  it('holds on the facade, then glides in about nine seconds', () => {
-    // the facade waits for the click that unlocks sound, then flies in on its own if none comes
-    expect(INTRO.wait).toBeGreaterThanOrEqual(6);
-    expect(INTRO.wait).toBeLessThanOrEqual(10);
-    expect(INTRO.glide).toBeGreaterThanOrEqual(8);
-    expect(INTRO.glide).toBeLessThanOrEqual(10);
+  it('holds on the facade briefly, then glides in about six seconds (nobody waits long to get in)', () => {
+    // the facade waits a moment for the click that unlocks sound, then flies in on its own if none comes
+    expect(INTRO.wait).toBeGreaterThanOrEqual(3);
+    expect(INTRO.wait).toBeLessThanOrEqual(4);
+    expect(INTRO.glide).toBeGreaterThanOrEqual(5.5);
+    expect(INTRO.glide).toBeLessThanOrEqual(6.5);
   });
 });

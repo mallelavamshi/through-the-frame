@@ -16,10 +16,11 @@ import { sound } from './Sound';
 import type { Avatar } from './Avatar';
 import { INTRO, MUSEUM, doorOpen, introPose } from '../gallery/Museum';
 import { showEnterPrompt } from '../ui/overlay';
+import { Stillness, drawables } from './prep';
 
 interface Anim { t: number; dur: number; step(k: number): void; resolve(): void }
 
-export const TIMING = { toFrame: 1.6, pullBack: 1.4 };
+export const TIMING = { toFrame: 1.0, pullBack: 1.0 };
 
 function poseOf(cam: THREE.PerspectiveCamera): CameraPose {
   const dir = new THREE.Vector3();
@@ -102,7 +103,7 @@ export class SceneManager {
    * drone glides up the steps, through the opening doors and the lobby into the gallery and hands over the controls.
    * Once flying, a click or any key skips to the end; a key skips from the start.
    */
-  async playIntro(): Promise<void> {
+  async playIntro(opts: { hold?: boolean } = {}): Promise<void> {
     const museum = this.gallery.museum;
     const start = this.gallery.startPose;
     this.state = 'intro';
@@ -121,7 +122,7 @@ export class SceneManager {
     window.addEventListener('pointerdown', onPointer);
     window.addEventListener('keydown', skip);
     // timed in rendered frames, not wall time, so a slow first load still shows the front before flying in
-    await this.tween(INTRO.wait, () => {});
+    await this.tween(opts.hold ? 1e9 : INTRO.wait, () => {});
     flying = true;
     removePrompt();
     // the props pop in otherwise: give any still loading a moment before the flight
@@ -320,6 +321,95 @@ export class SceneManager {
   }
 
   private primed = new Set<WorldId>();
+  /** Worlds that open with no wait: loaded, compiled and drawn once. */
+  get prepared(): WorldId[] { return [...this.primed]; }
+
+  /** Off for the demo recorder, which readies every world itself before its first frame. */
+  backgroundPrep = true;
+  private still = new Stillness(0.5);
+  private bgLoading = false;
+  private bgFailed = new Set<WorldId>();
+  private bgJob: { w: World; queue: THREE.Object3D[]; i: number } | null = null;
+
+  /**
+   * While the view holds still in the gallery, get the worlds ready a little at a time, so that clicking a painting
+   * opens its world with no wait. Never on the museum front or during the flight in: people cross the plaza and the
+   * camera glides, so a pause there would show, in the first seconds anyone sees. A world downloads first; then each
+   * frame draws only its next few objects, off screen, and stops as soon as one needs a new shader or texture. Most
+   * steps take a few milliseconds; a big shader can hold one frame for up to two seconds on a weak GPU, which a still
+   * view mostly hides. The painting nearest the middle of the view goes first.
+   */
+  private prepInBackground(dt: number): void {
+    const still = this.still.update(this.camera, dt);
+    if (!this.backgroundPrep || !still || this.state !== 'gallery') return;
+    const job = this.bgJob;
+    if (job) {
+      if (this.primed.has(job.w.id)) { this.bgJob = null; return; }
+      this.prepSome(job);
+      return;
+    }
+    if (this.bgLoading) return;
+    const id = this.nextToPrepare();
+    if (!id) return;
+    this.bgLoading = true;
+    this.loadWorld(id).then(
+      (w) => { this.bgJob = { w, queue: drawables(w.scene), i: 0 }; },
+      () => { this.bgFailed.add(id); },
+    ).finally(() => { this.bgLoading = false; });
+  }
+
+  private nextToPrepare(): WorldId | null {
+    const ahead = this.camera.getWorldDirection(new THREE.Vector3());
+    let best: WorldId | null = null, bestDot = -Infinity;
+    for (const id of this.factories.keys()) {
+      if (this.primed.has(id) || this.bgFailed.has(id)) continue;
+      const m = this.gallery.paintingMeshes[id];
+      const to = m ? m.getWorldPosition(new THREE.Vector3()).sub(this.camera.position).normalize() : ahead;
+      const dot = to.dot(ahead);
+      if (dot > bestDot) { bestDot = dot; best = id; }
+    }
+    return best;
+  }
+
+  private prepSome(job: { w: World; queue: THREE.Object3D[]; i: number }): void {
+    const r = this.renderer;
+    const composer = this.composerFor(job.w);
+    const programs = () => (r.info.programs?.length ?? 0);
+    const p0 = programs(), t0 = r.info.memory.textures, start = performance.now();
+    const target = r.getRenderTarget();
+    const shown = job.queue.map((o) => o.visible);
+    for (const o of job.queue) o.visible = false;
+    r.setRenderTarget(composer ? composer.readBuffer : null);
+    while (job.i < job.queue.length) {
+      const o = job.queue[job.i++];
+      // this object alone (its parents too, if they are drawn themselves), uncullable, into the world's own target
+      const lit: THREE.Object3D[] = [];
+      for (let p: THREE.Object3D | null = o; p && p !== job.w.scene; p = p.parent) if (!p.visible) { p.visible = true; lit.push(p); }
+      const culled = o.frustumCulled;
+      o.frustumCulled = false;
+      r.render(job.w.scene, this.camera);
+      o.frustumCulled = culled;
+      for (const p of lit) p.visible = false;
+      if (programs() > p0 || r.info.memory.textures > t0 || performance.now() - start > 6) break;
+    }
+    job.queue.forEach((o, k) => { o.visible = shown[k]; });
+    r.setRenderTarget(target);
+    if (job.i < job.queue.length || !composer) {
+      if (!composer && job.i >= job.queue.length) { this.primed.add(job.w.id); this.bgJob = null; }
+      return;
+    }
+    // everything has been drawn once: the whole world through its passes (the gallery's frame then draws over it),
+    // and the jump's overlay in the world's tone mapping and the gallery's
+    this.drawOnce(job.w, composer);
+    const tone = r.toneMapping;
+    r.toneMapping = job.w.toneMapping ?? this.galleryToneMapping;
+    this.warp.prepare(r);
+    r.toneMapping = this.galleryToneMapping;
+    this.warp.prepare(r);
+    r.toneMapping = tone;
+    this.primed.add(job.w.id);
+    this.bgJob = null;
+  }
 
   /**
    * One hidden frame of the world with nothing culled, then a wait until the GPU has finished it. ANGLE on Direct3D
@@ -338,6 +428,17 @@ export class SceneManager {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     }
     await this.warmUp(w);
+    this.drawOnce(w, composer);
+    await gpuIdle(this.renderer, 10);
+    if (label) ui.showSettling(false);
+  }
+
+  /**
+   * Draw the world once, everything in it and nothing culled, with the avatar, a hotspot marker and the landing dust,
+   * through its post-processing to the screen (the screen needs its own variants). Whoever calls this draws over it
+   * before the frame is shown: the jump's white flash, or the gallery's own frame.
+   */
+  private drawOnce(w: World, composer: EffectComposer): void {
     const r = this.renderer;
     const cam = this.camera;
     const avatar = this.avatar.root;
@@ -375,10 +476,8 @@ export class SceneManager {
     if (home) home.add(avatar); else w.scene.remove(avatar);
     avatar.visible = shown;
     dust.visible = dustShown;
-    marker.material.map?.dispose();
+    // the marker's picture is shared with the hotspots, which still need it
     marker.material.dispose();
-    await gpuIdle(r, 10);
-    if (label) ui.showSettling(false);
   }
 
 
@@ -450,6 +549,7 @@ export class SceneManager {
   }
 
   update(dt: number, t: number): void {
+    this.prepInBackground(dt);
     for (const a of [...this.anims]) {
       a.t = Math.min(a.dur, a.t + dt);
       a.step(a.dur > 0 ? a.t / a.dur : 1);

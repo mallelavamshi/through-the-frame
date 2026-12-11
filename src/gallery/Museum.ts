@@ -24,7 +24,7 @@ export const MUSEUM = {
 };
 
 /** Seconds: how long the facade waits for the click that unlocks sound before flying in anyway, then the glide in. */
-export const INTRO = { wait: 8, glide: 9 };
+export const INTRO = { wait: 4, glide: 6 };
 
 const smooth = (e0: number, e1: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));

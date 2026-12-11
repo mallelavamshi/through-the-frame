@@ -49,18 +49,41 @@ const realWorlds: Partial<Record<WorldId, () => Promise<World>>> = {
 };
 const stub = params.get('stub');
 const demoMode = params.get('demo') === '1';
+// the recorder readies every world itself; a stub world fails on purpose in tests and must stay unloaded until clicked
+manager.backgroundPrep = !demoMode && stub !== 'fail' && params.get('prep') !== '0';
 for (const id of WORLD_IDS) {
   const real = realWorlds[id];
   manager.register(id, stub || !real ? async () => createStubWorld(id, stub === 'fail') : real);
 }
 addQualityToggle(quality.postFx);
 addSoundToggle(sound);
-// the museum arrival, then the title card; ?intro=0 starts straight in the gallery
+// the picture of the museum front (index.html) holds the screen until the live museum has been drawn, statues and all
+const poster = document.getElementById('poster');
+const dropPoster = (): void => {
+  if (!poster?.isConnected) return;
+  poster.classList.add('gone');
+  setTimeout(() => poster.remove(), 700);
+};
+// the museum arrival, then the title card; ?intro=0 starts straight in the gallery (?hold=1 keeps the front until clicked)
 if (params.get('intro') === '0') {
+  poster?.remove();
   gallery.museum.setDoors(1);
   sound.setPlace('gallery');
   showIntro();
-} else void manager.playIntro().then(showIntro);
+} else {
+  // the demo recorder films the live scene from its first frame
+  if (demoMode) poster?.remove();
+  void manager.playIntro({ hold: params.has('hold') }).then(showIntro);
+  // a click to enter shows the live flight straight away, statues and lamps or not: a picture that ignores the click
+  // would look frozen
+  const onFirstInput = (): void => { if (document.body.dataset.appReady) dropPoster(); };
+  window.addEventListener('pointerdown', onFirstInput, { capture: true });
+  window.addEventListener('keydown', onFirstInput, { capture: true });
+  // otherwise: the props arrive a moment after the first frame; two frames after they do, the screen shows them
+  void Promise.race([gallery.museum.ready, new Promise((r) => setTimeout(r, 3000))])
+    .then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    .then(dropPoster);
+}
 // audio may only start after a gesture: the first click or key unlocks it
 for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => sound.unlock(), { capture: true });
 document.addEventListener('visibilitychange', () => sound.setHidden(document.hidden));
@@ -131,6 +154,22 @@ const toScreen = (v: THREE.Vector3) => {
     /** Point the camera (for screenshots and checks); fov defaults to the current one. */
     pose: (position: [number, number, number], target: [number, number, number], fov = camera.fov) => controls.setPose({ position, target, fov }),
     bounds: () => manager.current?.bounds ?? null,
+    prepared: () => manager.prepared,
+    /** What the GPU holds: shader programs (by kind), textures and their sizes (for load-time work). */
+    gpuInfo: () => {
+      const progs = (renderer.info.programs ?? []) as unknown as { name: string; cacheKey: string }[];
+      const kinds: Record<string, number> = {};
+      for (const p of progs) kinds[p.name] = (kinds[p.name] ?? 0) + 1;
+      const mats: Record<string, number> = {};
+      const root = manager.current?.scene ?? gallery.scene;
+      root.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (!m || Array.isArray(m)) return;
+        const k = [m.type, (o as THREE.SkinnedMesh).isSkinnedMesh ? 'skin' : '', m.map ? 'map' : '', m.normalMap ? 'nrm' : '', m.roughnessMap ? 'rgh' : '', m.metalnessMap ? 'mtl' : '', m.emissiveMap ? 'emi' : '', m.aoMap ? 'ao' : '', m.vertexColors ? 'vc' : '', m.transparent ? 'tr' : '', m.alphaTest > 0 ? 'at' : '', m.side === 2 ? 'ds' : '', m.onBeforeCompile.toString().length > 30 ? 'obc' : '', (m as unknown as { isShaderMaterial?: boolean }).isShaderMaterial ? 'shader' : ''].filter(Boolean).join('+');
+        mats[k] = (mats[k] ?? 0) + 1;
+      });
+      return { programs: progs.length, kinds, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, mats };
+    },
     quality: () => ({ ...quality, current: renderer.getPixelRatio() }),
     /** World-specific hooks, e.g. world('clip', 'walker1'). */
     world: (name: string, ...args: unknown[]) => (manager.current?.debug?.[name] as ((...a: unknown[]) => unknown) | undefined)?.(...args),

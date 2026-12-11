@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { warpLook, fallPose, JUMP, type WarpPhase } from '../../src/core/Warp';
+import { TIMING } from '../../src/core/SceneManager';
 
 const close = (a: object, b: object) => {
   for (const k of Object.keys(a) as (keyof typeof a)[]) expect(a[k], String(k)).toBeCloseTo(b[k] as number, 5);
@@ -31,6 +32,13 @@ describe('warpLook: the overlay through the jump', () => {
 
   it('has a positive duration for every phase', () => {
     for (const v of Object.values(JUMP)) expect(v).toBeGreaterThan(0);
+  });
+
+  it('takes you from the click to walking in about five seconds, and back out in under three', () => {
+    const into = TIMING.toFrame + JUMP.dive + JUMP.warp + JUMP.fall + JUMP.land + JUMP.pull;
+    expect(into).toBeGreaterThanOrEqual(4.5);
+    expect(into).toBeLessThanOrEqual(5.5);
+    expect(JUMP.rise + JUMP.unzoom + TIMING.pullBack).toBeLessThanOrEqual(3);
   });
 });
 
@@ -72,5 +80,27 @@ describe('Dust', () => {
     for (let i = 0; i < 100; i++) d.update(0.05);
     expect(d.root.parent).toBeNull();
     expect(d.root.visible).toBe(false);
+  });
+});
+
+describe('Warp.prepare', () => {
+  it('draws the hidden overlay once, to the screen, so its shader is built before a jump needs it, and leaves it hidden', async () => {
+    const { Warp } = await import('../../src/core/Warp');
+    const warp = new Warp();
+    const calls: { target: unknown }[] = [];
+    let target: unknown = { isRenderTarget: true };
+    const renderer = {
+      autoClear: true,
+      getSize: (v: { set: (x: number, y: number) => unknown }) => v.set(1920, 1080),
+      clearDepth: () => {},
+      getRenderTarget: () => target,
+      setRenderTarget: (t: unknown) => { target = t; },
+      render: () => { calls.push({ target }); },
+    };
+    expect(warp.visible).toBe(false);
+    warp.prepare(renderer as never);
+    expect(calls).toEqual([{ target: null }]);
+    expect(warp.visible).toBe(false);
+    expect(target).toEqual({ isRenderTarget: true });
   });
 });

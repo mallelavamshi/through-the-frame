@@ -16,6 +16,8 @@ export interface TTF {
     pose(position: [number, number, number], target: [number, number, number], fov?: number): void;
     quality(): { pixelRatio: number; postFx: string; current: number };
     world(name: string, ...args: unknown[]): unknown;
+    /** Worlds made ready (loaded, compiled, drawn once) and opening with no wait. */
+    prepared(): string[];
   };
 }
 declare global { interface Window { __ttf: TTF } }

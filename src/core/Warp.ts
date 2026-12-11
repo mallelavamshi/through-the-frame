@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CameraPose } from './types';
 
 /** Seconds per phase. In: dive → warp (held while the world loads) → fall → land → pull. Out: rise → unzoom. */
-export const JUMP = { dive: 1.1, warp: 1.6, fall: 1.8, land: 0.45, pull: 1.5, rise: 1.0, unzoom: 1.2 };
+export const JUMP = { dive: 0.8, warp: 1.0, fall: 1.3, land: 0.35, pull: 1.0, rise: 0.8, unzoom: 0.9 };
 
 export type WarpPhase = 'dive' | 'warp' | 'fall' | 'rise' | 'unzoom';
 
@@ -150,6 +150,21 @@ export class Warp {
   }
 
   hide(): void { this.visible = false; }
+
+  /**
+   * Draw the overlay once, hidden or not, to the screen (with the renderer's current tone mapping), so the GPU has
+   * built its shader before a jump first shows it; that build took 0.6–0.8 s on the first frame of the fall. The caller
+   * draws its own frame over this one.
+   */
+  prepare(renderer: THREE.WebGLRenderer): void {
+    const shown = this.visible;
+    const target = renderer.getRenderTarget();
+    renderer.setRenderTarget(null);
+    this.visible = true;
+    this.render(renderer);
+    this.visible = shown;
+    renderer.setRenderTarget(target);
+  }
 
   update(dt: number): void {
     if (!this.visible) return;

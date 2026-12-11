@@ -15,8 +15,17 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://mallelavamshi.github.io/through-the-frame/og.jpg" />
+    <link rel="preload" as="image" href="/poster.jpg" fetchpriority="high" />
+    <style>
+      /* the museum front as a picture, on screen before any 3D has started (tools/capture-poster.mjs makes it);
+         sized by height like the 3D view, so the live scene takes over in the same place */
+      #poster { position: fixed; top: 0; left: 50%; height: 100%; width: auto; transform: translateX(-50%); z-index: 1;
+        pointer-events: none; transition: opacity 0.6s ease; }
+      #poster.gone { opacity: 0; }
+    </style>
   </head>
   <body>
+    <img id="poster" src="/poster.jpg" alt="" fetchpriority="high" />
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
