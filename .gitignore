@@ -11,3 +11,11 @@ submission/video-frames/
 .env
 .env.*
 public/models/_raw/
+submission/*.mp4
+submission/*.wav
+submission/preview/
+submission/demo-sound.json
+submission/mix.txt
+submission/sheet*.jpg
+submission/seurat-*.jpg
+submission/heroes-pick.jpg

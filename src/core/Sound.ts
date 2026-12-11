@@ -51,6 +51,12 @@ function storedMute(): boolean {
   try { return globalThis.localStorage?.getItem('ttf-sound') === 'off'; } catch { return false; }
 }
 
+/** What the mix did, for rebuilding it offline under the demo video. */
+export type SoundEvent =
+  | { type: 'place'; place: Place; beds: [string, number][] }
+  | { type: 'walk'; on: boolean; name: string }
+  | { type: 'shot'; name: string; gain: number; pan: number };
+
 /** Ambience beds that crossfade between places, footsteps while walking, one-shots. Never throws; silent until the first gesture. */
 export class Sound {
   muted = storedMute();
@@ -62,6 +68,13 @@ export class Sound {
   private place: Place | null = null;
   private walking = false;
   private extraIn = 12;
+  private recorder: ((e: SoundEvent) => void) | null = null;
+
+  /** Report every mix event to `fn`; extras then run even with no audio device (the demo recorder). */
+  record(fn: (e: SoundEvent) => void): void {
+    this.recorder = fn;
+    if (this.place) fn({ type: 'place', place: this.place, beds: bedFor(this.place) });
+  }
 
   /** Browsers only allow audio after a click or key press: call this from the first one. */
   unlock(): void {
@@ -90,6 +103,7 @@ export class Sound {
     this.place = p;
     const ex = EXTRAS[p];
     this.extraIn = ex ? ex.every[0] * 0.5 + Math.random() * 6 : 0;
+    this.recorder?.({ type: 'place', place: p, beds: bedFor(p) });
     if (!this.ctx) return;
     for (const v of this.bed) this.stop(v, 1.5);
     this.bed = [];
@@ -106,6 +120,8 @@ export class Sound {
   setWalking(on: boolean): void {
     if (on === this.walking) return;
     this.walking = on;
+    const steps = this.place ? stepsFor(this.place) : null;
+    if (steps) this.recorder?.({ type: 'walk', on, name: steps });
     if (!this.ctx || !this.place) return;
     if (!on) {
       if (this.steps) { this.stop(this.steps, 0.15); this.steps = null; }
@@ -121,12 +137,13 @@ export class Sound {
   }
 
   oneShot(name: string, gain = 1, pan = 0): void {
+    this.recorder?.({ type: 'shot', name, gain, pan });
     if (this.ctx) void this.voice(name, { gain, pan, fade: 0.01 });
   }
 
   update(dt: number): void {
     const ex = this.place ? EXTRAS[this.place] : undefined;
-    if (!ex || !this.ctx) return;
+    if (!ex || (!this.ctx && !this.recorder)) return;
     this.extraIn -= dt;
     if (this.extraIn <= 0) {
       this.oneShot(ex.name, 1, (Math.random() - 0.5) * 1.2);

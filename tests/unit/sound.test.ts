@@ -55,3 +55,37 @@ describe('now-and-then sounds', () => {
     expect(extraFor('gallery')).toBeUndefined();
   });
 });
+
+describe('recording the mix (demo video)', () => {
+  it('a recorder hears every place change, footstep toggle, one-shot and timed extra, with no audio device', async () => {
+    const { Sound } = await import('../../src/core/Sound');
+    const s = new Sound();
+    const ev: unknown[] = [];
+    s.record((e) => ev.push(e));
+    s.setPlace('vangogh');
+    s.setWalking(true);
+    s.setWalking(true);
+    s.setWalking(false);
+    s.oneShot('land', 0.5, 0.2);
+    for (let i = 0; i < 60 * 60; i++) s.update(1 / 60);
+    expect(ev.slice(0, 4)).toEqual([
+      { type: 'place', place: 'vangogh', beds: [['vg_night', 1]] },
+      { type: 'walk', on: true, name: 'vg_steps' },
+      { type: 'walk', on: false, name: 'vg_steps' },
+      { type: 'shot', name: 'land', gain: 0.5, pan: 0.2 },
+    ]);
+    // a minute on the road: the horse goes by at least once
+    expect(ev.some((e) => (e as { name?: string }).name === 'vg_horse')).toBe(true);
+  });
+});
+
+describe('recording from mid-scene', () => {
+  it('a recorder attached after the place was set hears that place first', async () => {
+    const { Sound } = await import('../../src/core/Sound');
+    const s = new Sound();
+    s.setPlace('plaza');
+    const ev: unknown[] = [];
+    s.record((e) => ev.push(e));
+    expect(ev).toEqual([{ type: 'place', place: 'plaza', beds: [['plaza', 1]] }]);
+  });
+});

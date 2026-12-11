@@ -48,6 +48,7 @@ const realWorlds: Partial<Record<WorldId, () => Promise<World>>> = {
   seurat: () => import('./worlds/seurat/SeuratWorld').then((m) => m.createSeuratWorld()),
 };
 const stub = params.get('stub');
+const demoMode = params.get('demo') === '1';
 for (const id of WORLD_IDS) {
   const real = realWorlds[id];
   manager.register(id, stub || !real ? async () => createStubWorld(id, stub === 'fail') : real);
@@ -140,22 +141,51 @@ function resize(): void {
 }
 window.addEventListener('resize', resize);
 
-const timer = new THREE.Timer();
-timer.connect(document); // a hidden tab does not count as one giant frame
-const governor = new ResolutionGovernor(quality.pixelRatio, Math.min(0.6, quality.pixelRatio));
-let first = true;
-renderer.setAnimationLoop((now) => {
-  timer.update(now);
-  const raw = timer.getDelta();
-  const dt = Math.min(raw, 0.25); // allow big steps so slow GPUs do not play transitions in slow motion
-  const ratio = governor.sample(raw * 1000);
-  if (ratio !== null) {
-    renderer.setPixelRatio(ratio);
-    manager.setPixelRatio(ratio);
-  }
+/** One frame of everything: input, sound, transitions, the scene. */
+function step(dt: number, t: number): void {
   controls.update(dt);
   sound.setWalking(controls.moving);
   sound.update(dt);
-  manager.update(dt, timer.getElapsed());
-  if (first) { first = false; document.body.dataset.appReady = '1'; }
-});
+  manager.update(dt, t);
+}
+
+if (demoMode) {
+  // ?demo=1: no display loop; the recorder steps fixed frames (src/demo/Demo.ts)
+  void import('./demo/Demo').then(({ createDemo }) => {
+    (window as unknown as { __ttf: Record<string, unknown> }).__ttf.demo = createDemo({
+      step,
+      canvas: renderer.domElement,
+      enter: (id) => manager.enter(id),
+      exit: () => manager.exit(),
+      activateHotspot: (id) => {
+        const def = manager.hotspots.defs.find((d) => d.id === id);
+        if (def) void manager.hotspots.activate(def);
+      },
+      sound,
+      ready: async () => {
+        while (!WORLD_IDS.every((id) => gallery.loaded[id])) await new Promise((r) => setTimeout(r, 100));
+        await gallery.museum.ready;
+        for (const id of WORLD_IDS) await manager.preload(id);
+      },
+    });
+    step(0, 0);
+    document.body.dataset.appReady = '1';
+  });
+} else {
+  const timer = new THREE.Timer();
+  timer.connect(document); // a hidden tab does not count as one giant frame
+  const governor = new ResolutionGovernor(quality.pixelRatio, Math.min(0.6, quality.pixelRatio));
+  let first = true;
+  renderer.setAnimationLoop((now) => {
+    timer.update(now);
+    const raw = timer.getDelta();
+    const dt = Math.min(raw, 0.25); // allow big steps so slow GPUs do not play transitions in slow motion
+    const ratio = governor.sample(raw * 1000);
+    if (ratio !== null) {
+      renderer.setPixelRatio(ratio);
+      manager.setPixelRatio(ratio);
+    }
+    step(dt, timer.getElapsed());
+    if (first) { first = false; document.body.dataset.appReady = '1'; }
+  });
+}

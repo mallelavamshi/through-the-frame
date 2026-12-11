@@ -75,6 +75,11 @@ export class SceneManager {
     return changed;
   }
 
+  /** Load (and compile) a world ahead of time: the demo recorder warms every world before its first frame. */
+  preload(id: WorldId): Promise<World> {
+    return this.loadWorld(id);
+  }
+
   private loadWorld(id: WorldId): Promise<World> {
     let p = this.worlds.get(id);
     if (!p) {
