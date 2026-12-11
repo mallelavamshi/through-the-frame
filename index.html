@@ -15,10 +15,13 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://mallelavamshi.github.io/through-the-frame/og.jpg" />
-    <script type="module" crossorigin src="/through-the-frame/assets/index-CRX9Tb5L.js"></script>
+    <link rel="preload" as="image" href="/through-the-frame/poster.jpg" fetchpriority="high" />
+    <style>#poster{z-index:1;pointer-events:none;width:auto;height:100%;transition:opacity .6s;position:fixed;top:0;left:50%;transform:translate(-50%)}#poster.gone{opacity:0}</style>
+    <script type="module" crossorigin src="/through-the-frame/assets/index-CEyGWc7O.js"></script>
     <link rel="stylesheet" crossorigin href="/through-the-frame/assets/index-xAcf-lJb.css">
   </head>
   <body>
+    <img id="poster" src="/through-the-frame/poster.jpg" alt="" fetchpriority="high" />
     <div id="app"></div>
   </body>
 </html>
