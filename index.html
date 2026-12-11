@@ -3,18 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Through the Frame — step inside three masterpieces</title>
+    <title>V2Fun Museum — step inside three masterpieces</title>
     <meta name="description" content="A 3D art gallery where every painting is a door. Click Van Gogh, Hokusai or Seurat and step inside their worlds. Built with V2Fun AI 3D modeling and motion." />
     <meta name="theme-color" content="#0b0a09" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Through the Frame — step inside three masterpieces" />
+    <meta property="og:title" content="V2Fun Museum — step inside three masterpieces" />
     <meta property="og:description" content="Click a painting and fly into it: Van Gogh's starry road, Hokusai's great wave, Seurat's Sunday on the island. Built with V2Fun AI 3D modeling and motion." />
-    <meta property="og:url" content="https://mallelavamshi.github.io/through-the-frame/" />
-    <meta property="og:image" content="https://mallelavamshi.github.io/through-the-frame/og.jpg" />
+    <meta property="og:url" content="https://mallelavamshi.github.io/v2fun-museum/" />
+    <meta property="og:image" content="https://mallelavamshi.github.io/v2fun-museum/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://mallelavamshi.github.io/through-the-frame/og.jpg" />
+    <meta name="twitter:image" content="https://mallelavamshi.github.io/v2fun-museum/og.jpg" />
     <link rel="preload" as="image" href="/poster.jpg" fetchpriority="high" />
     <style>
       /* the museum front as a picture, on screen before any 3D has started (tools/capture-poster.mjs makes it);
@@ -22,10 +22,41 @@
       #poster { position: fixed; top: 0; left: 50%; height: 100%; width: auto; transform: translateX(-50%); z-index: 1;
         pointer-events: none; transition: opacity 0.6s ease; }
       #poster.gone { opacity: 0; }
+      /* the opening: "put on the headset", on screen before any script has run; src/ui/headset.ts opens the two
+         lenses onto the museum once it is ready. Honest about it: a simulated headset view on a normal screen. */
+      #headset { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; gap: 0; text-align: center;
+        background: #060505; color: #efe6d2; font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif; --r: 0px;
+        -webkit-mask: radial-gradient(circle at 36% 50%, transparent calc(var(--r) - 36px), #000 var(--r)),
+          radial-gradient(circle at 64% 50%, transparent calc(var(--r) - 36px), #000 var(--r));
+        -webkit-mask-composite: source-in; mask-composite: intersect; }
+      #headset .hs-float { animation: hs-float 4.5s ease-in-out infinite; transition: opacity 0.35s ease; }
+      #headset.opening .hs-float { opacity: 0; }
+      #headset svg.hs-icon { width: 132px; height: auto; margin: 0 auto 26px; display: block; opacity: 0; animation: hs-in 0.8s ease 0.1s forwards; }
+      #headset h1 { margin: 0; font-weight: 500; font-size: clamp(34px, 4.4vw, 64px); letter-spacing: 0.01em; opacity: 0; animation: hs-in 0.8s ease 0.3s forwards; }
+      #headset .hs-sub { margin: 12px 0 0; font-style: italic; font-size: clamp(17px, 1.6vw, 24px); color: #b9ad97; opacity: 0; animation: hs-in 0.8s ease 0.6s forwards; }
+      #headset .hs-sound { margin: 44px auto 0; display: inline-flex; align-items: center; gap: 12px; font-size: clamp(17px, 1.5vw, 22px);
+        color: #efe6d2; border: 1px solid rgba(239, 230, 218, 0.35); border-radius: 999px; padding: 10px 22px; opacity: 0; animation: hs-in 0.8s ease 1s forwards; }
+      #headset .hs-sound svg { width: 24px; height: 24px; }
+      @keyframes hs-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+      @keyframes hs-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+      @media (prefers-reduced-motion: reduce) { #headset .hs-float { animation: none; } }
     </style>
   </head>
   <body>
     <img id="poster" src="/poster.jpg" alt="" fetchpriority="high" />
+    <div id="headset" role="status" aria-label="Let's put on our VR headset">
+      <div class="hs-float">
+        <svg class="hs-icon" viewBox="0 0 132 64" fill="none" stroke="#efe6d2" stroke-width="3" aria-hidden="true">
+          <path d="M14 10h104a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H84l-9-12a12 12 0 0 0-18 0l-9 12H14A10 10 0 0 1 4 44V20a10 10 0 0 1 10-10z" />
+          <circle cx="38" cy="31" r="11" /><circle cx="94" cy="31" r="11" />
+        </svg>
+        <h1>Let's put on our VR headset</h1>
+        <p class="hs-sub">A simulated headset view: no headset needed</p>
+        <p class="hs-sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7" /><path d="M19 6a8.5 8.5 0 0 1 0 12" /></svg>
+          Turn your sound up: every painting has its own sound</p>
+      </div>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

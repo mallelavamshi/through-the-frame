@@ -164,7 +164,7 @@ function banner(id: WorldId | null, color: string): THREE.Mesh {
       g.fillText(info.artist.toUpperCase(), W / 2, y + 80);
     } else {
       g.font = '600 64px Georgia, serif';
-      for (const [i, w] of ['THROUGH', 'THE', 'FRAME'].entries()) g.fillText(w, W / 2, 330 + i * 110);
+      for (const [i, w] of ['V2FUN', 'MUSEUM'].entries()) g.fillText(w, W / 2, 385 + i * 110);
       g.font = 'italic 38px Georgia, serif';
       g.fillText('Three masterpieces', W / 2, 760);
       g.fillText('you can step into', W / 2, 812);
@@ -345,7 +345,7 @@ export class Museum {
     entab.position.set(0, 10.2, 13.6);
     const frieze = new THREE.Mesh(new THREE.PlaneGeometry(26, 1.1), new THREE.MeshStandardMaterial({
       transparent: true, roughness: 0.9,
-      map: text([{ t: 'THROUGH  THE  FRAME', font: '600 92px Georgia, serif', color: '#6d5a40', y: 64, spacing: 3 }], 2048, 128),
+      map: text([{ t: 'V2FUN   MUSEUM', font: '600 92px Georgia, serif', color: '#6d5a40', y: 64, spacing: 3 }], 2048, 128),
     }));
     frieze.position.set(0, 10.2, 15.31);
     const cornice = new THREE.Mesh(new THREE.BoxGeometry(29, 0.35, 3.8), stoneDark);
@@ -418,7 +418,7 @@ export class Museum {
     }
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.6), new THREE.MeshBasicMaterial({
       transparent: true,
-      map: text([{ t: 'GALLERY  I  ·  THROUGH THE FRAME', font: '600 46px Georgia, serif', color: '#4a3626', y: 48, spacing: 1 }], 1024, 96),
+      map: text([{ t: 'GALLERY  I  ·  V2FUN MUSEUM', font: '600 46px Georgia, serif', color: '#4a3626', y: 48, spacing: 1 }], 1024, 96),
     }));
     sign.position.set(0, MUSEUM.doorHeight + 0.6, MUSEUM.galleryDoorZ + 0.17);
     this.root.add(between, sign);

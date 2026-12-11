@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
-const base = process.env.BASE_URL ?? 'http://localhost:5173/through-the-frame/';
+const base = process.env.BASE_URL ?? 'http://localhost:5173/v2fun-museum/';
 
 async function stats(input) {
   const { data, info } = await sharp(input).resize(480, 270, { fit: 'cover' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });

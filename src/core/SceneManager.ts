@@ -103,7 +103,7 @@ export class SceneManager {
    * drone glides up the steps, through the opening doors and the lobby into the gallery and hands over the controls.
    * Once flying, a click or any key skips to the end; a key skips from the start.
    */
-  async playIntro(opts: { hold?: boolean } = {}): Promise<void> {
+  async playIntro(opts: { hold?: boolean; after?: Promise<unknown> } = {}): Promise<void> {
     const museum = this.gallery.museum;
     const start = this.gallery.startPose;
     this.state = 'intro';
@@ -113,6 +113,8 @@ export class SceneManager {
     museum.setDoors(0);
     museum.setSun(1);
     this.applyPose(introPose(0, start));
+    // the opening card (the headset going on) holds the screen first; the wait to enter starts once it has opened
+    if (opts.after) await opts.after;
     const removePrompt = showEnterPrompt();
     let skipped = false, flying = false;
     const finish = () => { for (const a of this.anims) a.t = a.dur; };

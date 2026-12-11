@@ -21,9 +21,13 @@ test('starting in the gallery, the picture of the front never covers it', async 
 test('clicking to enter while the picture is still up shows the live flight at once', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('body[data-app-ready]')).toBeAttached({ timeout: 30_000 });
-  await expect(page.locator('.enter-prompt')).toBeVisible({ timeout: 30_000 });
-  // the software renderer is still bringing in the statues and lamps, so the picture is still up
+  // skip the opening card: the lenses open onto the picture, as the software renderer is still loading the museum
+  await page.mouse.click(640, 360);
+  await expect(page.locator('#headset')).toHaveCount(0, { timeout: 3_000 });
+  await expect(page.locator('.enter-prompt')).toBeVisible({ timeout: 5_000 });
   await expect(page.locator('#poster')).toBeAttached();
   await page.mouse.click(640, 360);
-  await expect(page.locator('#poster')).toHaveCount(0, { timeout: 2_000 });
+  // the fade starts on the click itself; the element goes once it has faded (later, on a busy software renderer)
+  await expect(page.locator('#poster')).toHaveClass(/gone/, { timeout: 2_000 });
+  await expect(page.locator('#poster')).toHaveCount(0, { timeout: 15_000 });
 });

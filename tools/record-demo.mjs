@@ -10,7 +10,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const OUT = path.join(ROOT, 'submission');
-const base = process.env.BASE_URL ?? 'http://localhost:5173/through-the-frame/';
+const base = process.env.BASE_URL ?? 'http://localhost:5173/v2fun-museum/';
 const preview = process.argv.includes('--preview');
 fs.mkdirSync(OUT, { recursive: true });
 if (preview) fs.mkdirSync(path.join(OUT, 'preview'), { recursive: true });

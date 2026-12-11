@@ -9,12 +9,12 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: remote ?? 'http://localhost:5173/through-the-frame/',
+    baseURL: remote ?? 'http://localhost:5173/v2fun-museum/',
     viewport: { width: 1920, height: 1080 },
     launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 } } }],
   webServer: remote
     ? undefined
-    : { command: 'npm run dev', url: 'http://localhost:5173/through-the-frame/', reuseExistingServer: true, timeout: 60_000 },
+    : { command: 'npm run dev', url: 'http://localhost:5173/v2fun-museum/', reuseExistingServer: true, timeout: 60_000 },
 });

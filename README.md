@@ -1,8 +1,10 @@
-# Through the Frame
+# V2Fun Museum
 
-**A 3D art gallery where every painting is a door.** Click a painting and the camera flies into it. You land inside the world it shows, free to look around, walk a little, and click what you find.
+**A 3D museum where every painting is a door.** Click a painting and the camera flies into it. You land inside the world it shows, free to look around, walk a little, and click what you find.
 
-**Live:** https://mallelavamshi.github.io/through-the-frame/ (desktop browser with WebGL)
+**Live:** https://mallelavamshi.github.io/v2fun-museum/ (desktop browser with WebGL)
+
+Best with sound on: every painting has its own soundscape. The opening imagines you putting on a VR headset; what follows is a simulated headset view in an ordinary desktop browser, so no headset is needed.
 
 Entry for the V2Fun 2026 AI 3D Hackathon, *One Room, Infinite Worlds*.
 
@@ -35,7 +37,7 @@ Drag to look · W A S D to walk · click glowing markers · Esc to return to the
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173/through-the-frame/
+npm run dev        # http://localhost:5173/v2fun-museum/
 npm test           # unit tests
 npm run e2e        # browser tests (Playwright)
 npm run build      # production build + size budget check

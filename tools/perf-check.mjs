@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 
 const PORT = 4173;
-const URL = `http://localhost:${PORT}/through-the-frame/`;
+const URL = `http://localhost:${PORT}/v2fun-museum/`;
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { shell: true, stdio: 'ignore' });
 try {
   for (let i = 0; i < 60; i++) {

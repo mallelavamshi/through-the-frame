@@ -1,7 +1,7 @@
 // Frames per second in the gallery and each world, on the real GPU, at 1920×1080 (vite dev server must be running).
 import { chromium } from 'playwright';
 
-const base = process.env.BASE_URL ?? 'http://localhost:5173/through-the-frame/';
+const base = process.env.BASE_URL ?? 'http://localhost:5173/v2fun-museum/';
 const worlds = process.argv.slice(2).length ? process.argv.slice(2) : ['vangogh', 'hokusai', 'seurat'];
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });

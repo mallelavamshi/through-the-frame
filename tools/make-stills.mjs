@@ -30,7 +30,7 @@ await sharp({ create: { width: W, height: H, channels: 4, background: BG } })
       { t: 'One of Van Gogh’s late wayfarers, step by step', x: W / 2, y: 220, size: 34, italic: true, color: '#e8c170' },
       ...steps.map(([, label], i) => ({ t: label, x: x0 + i * (T + gap) + T / 2, y: y0 + T + 60, size: 32 })),
       ...steps.slice(1).map((_, i) => ({ t: '→', x: x0 + (i + 1) * (T + gap) - gap / 2, y: y0 + T / 2 + 14, size: 44, color: '#e8c170' })),
-      { t: 'Through the Frame · mallelavamshi.github.io/through-the-frame', x: W / 2, y: 1010, size: 26, color: '#a99c86' },
+      { t: 'V2Fun Museum · mallelavamshi.github.io/v2fun-museum', x: W / 2, y: 1010, size: 26, color: '#a99c86' },
     ]), left: 0, top: 0 },
   ])
   .jpeg({ quality: 92 })

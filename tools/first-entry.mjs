@@ -4,7 +4,7 @@
 // the e2e suite runs on, compiles differently and cannot show this, so it lives here with the other GPU checks.
 import { chromium } from 'playwright';
 
-const base = process.env.BASE_URL ?? 'http://localhost:5173/through-the-frame/';
+const base = process.env.BASE_URL ?? 'http://localhost:5173/v2fun-museum/';
 const worlds = process.argv.slice(2).length ? process.argv.slice(2) : ['vangogh', 'hokusai', 'seurat'];
 const LIMIT = 250;
 let failed = false;

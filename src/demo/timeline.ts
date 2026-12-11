@@ -70,7 +70,7 @@ export const TIMELINE: Cue[] = [
   { at: 116.5, do: 'caption', text: null },
   { at: 117, do: 'exit' },
 
-  { at: 122, do: 'caption', text: 'Through the Frame · made with V2Fun · runs in your browser' },
+  { at: 122, do: 'caption', text: 'V2Fun Museum · built with V2Fun AI 3D · runs in your browser' },
   { at: 127.5, do: 'caption', text: 'Today a browser. Next: whole museum rooms, in VR.' },
   { at: 132.5, do: 'caption', text: null },
 ];

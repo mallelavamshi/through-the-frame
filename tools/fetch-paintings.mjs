@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 
-const UA = 'through-the-frame-build/0.1 (hackathon art project; contact via repo)';
+const UA = 'v2fun-museum-build/0.1 (hackathon art project; contact via repo)';
 const API = 'https://commons.wikimedia.org/w/api.php';
 const TARGETS = {
   vangogh: { search: 'Van Gogh Road with Cypress and Star 1890 Kröller-Müller', file: process.env.VANGOGH_FILE },

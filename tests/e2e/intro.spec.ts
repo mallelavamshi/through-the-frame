@@ -6,6 +6,8 @@ const ready = async (page: import('@playwright/test').Page) => {
   await expect(page.locator('body[data-app-ready]')).toBeAttached({ timeout: 15_000 });
   // the software renderer is busy compiling the museum for a while: be patient
   await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 30_000 }).toBe('intro');
+  // the opening card ("put on the headset") opens by itself once the museum is ready
+  await expect(page.locator('#headset')).toHaveCount(0, { timeout: 90_000 });
 };
 const z = (page: import('@playwright/test').Page) => page.evaluate(() => window.__ttf.debug.cameraXZ().z);
 
@@ -17,7 +19,7 @@ test('the page opens on the museum front, flies in on its own and hands over the
   await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 150_000 }).toBe('gallery');
   expect(await z(page)).toBeCloseTo(3.4, 1);
   await expect(page.locator('.enter-prompt')).toHaveCount(0);
-  await expect(page.locator('.intro h1')).toHaveText('Through the Frame');
+  await expect(page.locator('.intro h1')).toHaveText('V2Fun Museum');
 });
 
 test('the first click starts the flight (and the sound); a second click skips to the gallery', async ({ page }) => {

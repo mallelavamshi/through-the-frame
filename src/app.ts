@@ -3,6 +3,7 @@ import { Gallery } from './gallery/Gallery';
 import { Controls } from './core/Controls';
 import { SceneManager } from './core/SceneManager';
 import { addQualityToggle, addSoundToggle, showIntro } from './ui/overlay';
+import { openHeadset, removeHeadset, showHeadsetBadge } from './ui/headset';
 import { sound } from './core/Sound';
 import { Avatar } from './core/Avatar';
 import { addBehindButton } from './gallery/BehindTheFrame';
@@ -59,6 +60,12 @@ addQualityToggle(quality.postFx);
 addSoundToggle(sound);
 // the picture of the museum front (index.html) holds the screen until the live museum has been drawn, statues and all
 const poster = document.getElementById('poster');
+// the props arrive a moment after the first frame (or give up 3 s after it); two frames after they do, the screen shows them
+let frameDrawn!: () => void;
+const firstFrame = new Promise<void>((r) => { frameDrawn = r; });
+const museumShown = firstFrame
+  .then(() => Promise.race([gallery.museum.ready, new Promise((r) => setTimeout(r, 3000))]))
+  .then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 const dropPoster = (): void => {
   if (!poster?.isConnected) return;
   poster.classList.add('gone');
@@ -67,22 +74,24 @@ const dropPoster = (): void => {
 // the museum arrival, then the title card; ?intro=0 starts straight in the gallery (?hold=1 keeps the front until clicked)
 if (params.get('intro') === '0') {
   poster?.remove();
+  removeHeadset();
+  showHeadsetBadge();
   gallery.museum.setDoors(1);
   sound.setPlace('gallery');
   showIntro();
 } else {
   // the demo recorder films the live scene from its first frame
-  if (demoMode) poster?.remove();
-  void manager.playIntro({ hold: params.has('hold') }).then(showIntro);
+  if (demoMode) { poster?.remove(); removeHeadset(); showHeadsetBadge(); }
+  // "put on the headset": the card stays up long enough to read, and until the museum behind it is ready to show
+  const opened = openHeadset({ ready: museumShown, minMs: 2600 });
+  void manager.playIntro({ hold: params.has('hold'), after: opened }).then(showIntro);
   // a click to enter shows the live flight straight away, statues and lamps or not: a picture that ignores the click
   // would look frozen
-  const onFirstInput = (): void => { if (document.body.dataset.appReady) dropPoster(); };
+  // (a click on the opening card only opens the lenses, onto the picture if the museum is not ready yet)
+  const onFirstInput = (): void => { if (document.body.dataset.appReady && !document.getElementById('headset')) dropPoster(); };
   window.addEventListener('pointerdown', onFirstInput, { capture: true });
   window.addEventListener('keydown', onFirstInput, { capture: true });
-  // otherwise: the props arrive a moment after the first frame; two frames after they do, the screen shows them
-  void Promise.race([gallery.museum.ready, new Promise((r) => setTimeout(r, 3000))])
-    .then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-    .then(dropPoster);
+  void museumShown.then(dropPoster);
 }
 // audio may only start after a gesture: the first click or key unlocks it
 for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => sound.unlock(), { capture: true });
@@ -212,7 +221,7 @@ if (demoMode) {
       },
     });
     step(0, 0);
-    document.body.dataset.appReady = '1';
+    document.body.dataset.appReady = '1'; frameDrawn();
   });
 } else {
   const timer = new THREE.Timer();
@@ -229,6 +238,6 @@ if (demoMode) {
       manager.setPixelRatio(ratio);
     }
     step(dt, timer.getElapsed());
-    if (first) { first = false; document.body.dataset.appReady = '1'; }
+    if (first) { first = false; document.body.dataset.appReady = '1'; frameDrawn(); }
   });
 }

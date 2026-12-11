@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import sharp from 'sharp';
 import { mkdir, stat } from 'node:fs/promises';
 
-const BASE = process.env.BASE ?? 'http://localhost:5173/through-the-frame/';
+const BASE = process.env.BASE ?? 'http://localhost:5173/v2fun-museum/';
 export const CHAIN = [
   { world: 'vangogh', asset: 'cypress' },
   { world: 'vangogh', asset: 'walker1', clip: 'walk' },

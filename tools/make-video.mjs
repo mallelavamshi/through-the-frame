@@ -1,6 +1,6 @@
 // Builds the demo's soundtrack offline from submission/demo-sound.json (every bed, footstep run and one-shot the app
 // played, with its time) using the same files and gains as the app (src/core/Sound.ts), and muxes it under
-// submission/video-silent.mp4 → submission/through-the-frame-demo.mp4.
+// submission/video-silent.mp4 → submission/v2fun-museum-demo.mp4.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -94,12 +94,12 @@ function main() {
   const chains = filterGraph(vs, duration, master);
   const script = path.join(OUT, 'mix.txt');
   fs.writeFileSync(script, chains.join(';\n'));
-  args.push('-/filter_complex', script, '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', path.join(OUT, 'through-the-frame-demo.mp4'));
+  args.push('-/filter_complex', script, '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', path.join(OUT, 'v2fun-museum-demo.mp4'));
   const r = spawnSync('ffmpeg', args, { stdio: 'inherit' });
   if (r.status !== 0) throw new Error(`ffmpeg exited ${r.status}`);
-  const silent = windows(path.join(OUT, 'through-the-frame-demo.mp4'), duration).filter(([, db]) => db < -60);
+  const silent = windows(path.join(OUT, 'v2fun-museum-demo.mp4'), duration).filter(([, db]) => db < -60);
   if (silent.length) throw new Error(`silent stretches in the mix at ${silent.map(([t]) => t + ' s').join(', ')}`);
-  console.log(`${vs.length} voices → submission/through-the-frame-demo.mp4 (${duration.toFixed(1)} s), audible throughout`);
+  console.log(`${vs.length} voices → submission/v2fun-museum-demo.mp4 (${duration.toFixed(1)} s), audible throughout`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) main();

@@ -3,7 +3,7 @@ export function showIntro(): void {
   const el = document.createElement('div');
   el.className = 'intro';
   el.innerHTML = `
-    <h1>Through the Frame</h1>
+    <h1>V2Fun Museum</h1>
     <p class="lede">Click a painting to step inside</p>
     <p class="hint">Drag to look &nbsp;·&nbsp; W A S D to walk &nbsp;·&nbsp; Esc to come back</p>`;
   document.body.appendChild(el);
@@ -74,15 +74,16 @@ export function setBackButton(visible: boolean, onClick?: () => void): void {
 }
 
 /** Where the demo video is linked from (the project page, until the video has its own address). */
-export const DEMO_VIDEO_URL = 'https://github.com/mallelavamshi/through-the-frame#readme';
+export const DEMO_VIDEO_URL = 'https://github.com/mallelavamshi/v2fun-museum#readme';
 
 /** Shown instead of the gallery when the browser has no WebGL. */
 export function showNoWebGL(): void {
+  document.getElementById('headset')?.remove();
   const el = document.createElement('div');
   el.className = 'nowebgl';
   el.setAttribute('role', 'alert');
-  el.innerHTML = `<h1>Through the Frame</h1>
-    <p>Through the Frame needs WebGL. Watch the demo video instead.</p>
+  el.innerHTML = `<h1>V2Fun Museum</h1>
+    <p>V2Fun Museum needs WebGL. Watch the demo video instead.</p>
     <a class="btn" href="${DEMO_VIDEO_URL}">Watch the demo</a>`;
   document.body.appendChild(el);
   document.body.dataset.appReady = '1';
