@@ -9,7 +9,7 @@
   "vangogh": {
     "walker1": {
       "url": "models/vangogh/walker1.glb",
-      "bytes": 745328,
+      "bytes": 745392,
       "animations": [
         "walk",
         "wave"
@@ -27,7 +27,7 @@
     },
     "walker2": {
       "url": "models/vangogh/walker2.glb",
-      "bytes": 805092,
+      "bytes": 804956,
       "animations": [
         "walk",
         "wave"
@@ -214,7 +214,7 @@
     },
     "visitor": {
       "url": "models/museum/visitor.glb",
-      "bytes": 670904,
+      "bytes": 670420,
       "animations": [
         "look",
         "walk"
@@ -224,7 +224,7 @@
   "avatar": {
     "standin": {
       "url": "models/avatar/standin.glb",
-      "bytes": 802740,
+      "bytes": 802888,
       "animations": [
         "brace",
         "idle",

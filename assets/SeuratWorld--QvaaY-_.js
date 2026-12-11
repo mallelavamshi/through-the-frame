@@ -1,4 +1,4 @@
-import{B as e,C as t,D as n,E as r,F as i,G as a,H as o,I as s,M as c,N as l,T as u,U as d,W as f,X as p,_ as m,_t as h,c as g,ct as _,g as v,gt as y,i as b,it as x,n as S,o as C,r as w,rt as T,t as E}from"./Character-CutDkQEq.js";import{i as D,r as O}from"./app-MpcDtX7M.js";import{f as k}from"./index-CEyGWc7O.js";function A(e=5){let t=new O({name:`Pointillism`,uniforms:{tDiffuse:{value:null},resolution:{value:new y(1,1)},pixelRatio:{value:1},dotSize:{value:e},edge:{value:0}},vertexShader:`
+import{B as e,C as t,D as n,E as r,F as i,G as a,H as o,I as s,M as c,N as l,T as u,U as d,W as f,X as p,_ as m,_t as h,c as g,ct as _,g as v,gt as y,i as b,it as x,n as S,o as C,r as w,rt as T,t as E}from"./Character-BHq5f5ij.js";import{i as D,r as O}from"./app-Cl4FGS7I.js";import{f as k}from"./index-DC1DGYWx.js";function A(e=5){let t=new O({name:`Pointillism`,uniforms:{tDiffuse:{value:null},resolution:{value:new y(1,1)},pixelRatio:{value:1},dotSize:{value:e},edge:{value:0}},vertexShader:`
       varying vec2 vUv;
       void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,fragmentShader:`
       uniform sampler2D tDiffuse;

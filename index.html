@@ -3,25 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Through the Frame — step inside three masterpieces</title>
+    <title>V2Fun Museum — step inside three masterpieces</title>
     <meta name="description" content="A 3D art gallery where every painting is a door. Click Van Gogh, Hokusai or Seurat and step inside their worlds. Built with V2Fun AI 3D modeling and motion." />
     <meta name="theme-color" content="#0b0a09" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Through the Frame — step inside three masterpieces" />
+    <meta property="og:title" content="V2Fun Museum — step inside three masterpieces" />
     <meta property="og:description" content="Click a painting and fly into it: Van Gogh's starry road, Hokusai's great wave, Seurat's Sunday on the island. Built with V2Fun AI 3D modeling and motion." />
-    <meta property="og:url" content="https://mallelavamshi.github.io/through-the-frame/" />
-    <meta property="og:image" content="https://mallelavamshi.github.io/through-the-frame/og.jpg" />
+    <meta property="og:url" content="https://mallelavamshi.github.io/v2fun-museum/" />
+    <meta property="og:image" content="https://mallelavamshi.github.io/v2fun-museum/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://mallelavamshi.github.io/through-the-frame/og.jpg" />
-    <link rel="preload" as="image" href="/through-the-frame/poster.jpg" fetchpriority="high" />
-    <style>#poster{z-index:1;pointer-events:none;width:auto;height:100%;transition:opacity .6s;position:fixed;top:0;left:50%;transform:translate(-50%)}#poster.gone{opacity:0}</style>
-    <script type="module" crossorigin src="/through-the-frame/assets/index-CEyGWc7O.js"></script>
-    <link rel="stylesheet" crossorigin href="/through-the-frame/assets/index-xAcf-lJb.css">
+    <meta name="twitter:image" content="https://mallelavamshi.github.io/v2fun-museum/og.jpg" />
+    <link rel="preload" as="image" href="/v2fun-museum/poster.jpg" fetchpriority="high" />
+    <style>#poster{z-index:1;pointer-events:none;width:auto;height:100%;transition:opacity .6s;position:fixed;top:0;left:50%;transform:translate(-50%)}#poster.gone{opacity:0}#headset{z-index:40;text-align:center;color:#efe6d2;--r:0px;-webkit-mask:radial-gradient(circle at 36% 50%, transparent calc(var(--r) - 36px), #000 var(--r)), radial-gradient(circle at 64% 50%, transparent calc(var(--r) - 36px), #000 var(--r));-webkit-mask-composite:source-in;background:#060505;place-content:center;gap:0;font-family:Cormorant Garamond,Georgia,Times New Roman,serif;display:grid;position:fixed;inset:0;-webkit-mask-composite:source-in;mask-composite:intersect}#headset .hs-float{transition:opacity .35s;animation:4.5s ease-in-out infinite hs-float}#headset.opening .hs-float{opacity:0}#headset svg.hs-icon{opacity:0;width:132px;height:auto;margin:0 auto 26px;animation:.8s .1s forwards hs-in;display:block}#headset h1{letter-spacing:.01em;opacity:0;margin:0;font-size:clamp(34px,4.4vw,64px);font-weight:500;animation:.8s .3s forwards hs-in}#headset .hs-sub{color:#b9ad97;opacity:0;margin:12px 0 0;font-size:clamp(17px,1.6vw,24px);font-style:italic;animation:.8s .6s forwards hs-in}#headset .hs-sound{color:#efe6d2;opacity:0;border:1px solid #efe6da59;border-radius:999px;align-items:center;gap:12px;margin:44px auto 0;padding:10px 22px;font-size:clamp(17px,1.5vw,22px);animation:.8s 1s forwards hs-in;display:inline-flex}#headset .hs-sound svg{width:24px;height:24px}@keyframes hs-in{0%{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes hs-float{0%,to{transform:translateY(0)}50%{transform:translateY(-10px)}}@media (prefers-reduced-motion:reduce){#headset .hs-float{animation:none}}</style>
+    <script type="module" crossorigin src="/v2fun-museum/assets/index-DC1DGYWx.js"></script>
+    <link rel="stylesheet" crossorigin href="/v2fun-museum/assets/index-5TP4O8Is.css">
   </head>
   <body>
-    <img id="poster" src="/through-the-frame/poster.jpg" alt="" fetchpriority="high" />
+    <img id="poster" src="/v2fun-museum/poster.jpg" alt="" fetchpriority="high" />
+    <div id="headset" role="status" aria-label="Let's put on our VR headset">
+      <div class="hs-float">
+        <svg class="hs-icon" viewBox="0 0 132 64" fill="none" stroke="#efe6d2" stroke-width="3" aria-hidden="true">
+          <path d="M14 10h104a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H84l-9-12a12 12 0 0 0-18 0l-9 12H14A10 10 0 0 1 4 44V20a10 10 0 0 1 10-10z" />
+          <circle cx="38" cy="31" r="11" /><circle cx="94" cy="31" r="11" />
+        </svg>
+        <h1>Let's put on our VR headset</h1>
+        <p class="hs-sub">A simulated headset view: no headset needed</p>
+        <p class="hs-sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7" /><path d="M19 6a8.5 8.5 0 0 1 0 12" /></svg>
+          Turn your sound up: every painting has its own sound</p>
+      </div>
+    </div>
     <div id="app"></div>
   </body>
 </html>
