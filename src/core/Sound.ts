@@ -98,6 +98,14 @@ export class Sound {
 
   get unlocked(): boolean { return this.ctx !== null; }
 
+  /** A hidden tab goes quiet: the frame loop stops there, so nothing would end the footsteps or the beds. */
+  setHidden(hidden: boolean): void {
+    if (hidden) this.setWalking(false);
+    if (!this.ctx) return;
+    if (hidden) void this.ctx.suspend().catch(() => {});
+    else void this.ctx.resume().catch(() => {});
+  }
+
   setPlace(p: Place): void {
     if (p === this.place) return;
     this.place = p;

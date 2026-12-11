@@ -89,3 +89,40 @@ describe('recording from mid-scene', () => {
     expect(ev).toEqual([{ type: 'place', place: 'plaza', beds: [['plaza', 1]] }]);
   });
 });
+
+describe('a hidden tab', () => {
+  it('goes quiet while the tab is hidden (footsteps stop, the audio pauses) and plays again when it is shown', async () => {
+    const { Sound } = await import('../../src/core/Sound');
+    // footsteps stop, even before there is any audio device
+    const s = new Sound();
+    const ev: unknown[] = [];
+    s.record((e) => ev.push(e));
+    s.setPlace('vangogh');
+    s.setWalking(true);
+    s.setHidden(true);
+    expect(ev.at(-1)).toEqual({ type: 'walk', on: false, name: 'vg_steps' });
+    // and the audio device pauses and resumes with the tab
+    const calls: string[] = [];
+    const g = globalThis as { AudioContext?: unknown };
+    const had = g.AudioContext;
+    g.AudioContext = class {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      createGain() { return { gain: { value: 0 }, connect() {} }; }
+      suspend() { calls.push('suspend'); this.state = 'suspended'; return Promise.resolve(); }
+      resume() { calls.push('resume'); this.state = 'running'; return Promise.resolve(); }
+    };
+    try {
+      const t = new Sound();
+      t.setHidden(false);
+      expect(t.unlocked).toBe(false); // showing the tab is not a gesture: no audio before the first click
+      t.unlock();
+      t.setHidden(true);
+      t.setHidden(false);
+      expect(calls).toEqual(['suspend', 'resume']);
+    } finally {
+      g.AudioContext = had;
+    }
+  });
+});
