@@ -8,7 +8,8 @@ test('the quality switch flips between light and full rendering', async ({ page 
   await expect(toggle).toHaveText('Quality: Low');
   await toggle.click();
   await expect(page).toHaveURL(/fx=full/);
-  await expect(page.locator('body[data-app-ready]')).toBeAttached({ timeout: 10_000 });
+  // the reload compiles the museum's shaders again; the software renderer these tests use takes ~16 s
+  await expect(page.locator('body[data-app-ready]')).toBeAttached({ timeout: 45_000 });
   expect(await page.evaluate(() => window.__ttf.debug.quality().postFx)).toBe('full');
   await expect(page.getByRole('button', { name: /^Quality: / })).toHaveText('Quality: High');
 });
