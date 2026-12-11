@@ -37,6 +37,19 @@ export function setProgress(p: number | null): void {
   progressEl.querySelector('span')!.textContent = `Stepping inside… ${Math.round(p * 100)}%`;
 }
 
+/**
+ * A quiet line on the jump's white flash, while a world is drawn for the first time (a pause of a few seconds on a
+ * first visit). The page cannot repaint during that pause, so it is shown first and left as the frame on screen.
+ */
+export function showSettling(on: boolean): void {
+  document.querySelector('.settling')?.remove();
+  if (!on) return;
+  const el = document.createElement('div');
+  el.className = 'settling';
+  el.textContent = 'Stepping inside…';
+  document.body.appendChild(el);
+}
+
 let errorEl: HTMLDivElement | null = null;
 export function showError(onBack: () => void): void {
   hideError();

@@ -6,7 +6,7 @@ import type { AppEvent, AppState, CameraPose, World, WorldId } from './types';
 import { nextState } from './state';
 import { easeInOutCubic, lerpPose } from './Transition';
 import { clampToBounds, type Controls } from './Controls';
-import { Hotspots } from './Hotspots';
+import { Hotspots, markerTexture } from './Hotspots';
 import { Warp, Dust, JUMP, warpLook, fallPose } from './Warp';
 import { url } from './assets';
 import type { Gallery } from '../gallery/Gallery';
@@ -76,8 +76,10 @@ export class SceneManager {
   }
 
   /** Load (and compile) a world ahead of time: the demo recorder warms every world before its first frame. */
-  preload(id: WorldId): Promise<World> {
-    return this.loadWorld(id);
+  async preload(id: WorldId): Promise<World> {
+    const w = await this.loadWorld(id);
+    await this.prime(w);
+    return w;
   }
 
   private loadWorld(id: WorldId): Promise<World> {
@@ -87,8 +89,6 @@ export class SceneManager {
       if (!f) return Promise.reject(new Error(`no world registered for ${id}`));
       p = f().then(async (w) => {
         await Promise.all([w.load((x) => this.reportProgress(x)), this.avatar.load()]);
-        // compile every shader now, while the progress bar shows, not mid-dissolve
-        await this.renderer.compileAsync(w.scene, this.camera);
         return w;
       });
       p.catch(() => this.worlds.delete(id));
@@ -190,6 +190,8 @@ export class SceneManager {
     }
     this.hideProgress();
     await this.tween(JUMP.warp * 0.3, (k) => this.warp.look(warpLook('warp', 0.7 + 0.3 * k)));
+    // the screen is white now: the one-time cost of drawing the world for the first time is paid here, unseen
+    await this.prime(world, true);
 
     // the fall: out of the white, 16 m above the spot where you land
     sound.setPlace(id);
@@ -285,17 +287,100 @@ export class SceneManager {
     this.renderer.toneMapping = w.toneMapping ?? this.galleryToneMapping;
     this.hotspots.clear();
     for (const h of w.hotspots) this.hotspots.add(h, w.scene, h.markerScale);
-    if (!this.composers.has(w.id)) {
-      const passes = w.passes(this.renderer, this.camera);
-      if (passes.length) {
-        const c = new EffectComposer(this.renderer);
-        c.addPass(new RenderPass(w.scene, this.camera));
-        for (const p of passes) c.addPass(p);
-        c.addPass(new OutputPass());
-        this.composers.set(w.id, c);
-      }
-    }
+    this.composerFor(w);
   }
+
+  /** The world's post-processing chain, built once; null when it draws straight to the screen. */
+  private composerFor(w: World): EffectComposer | null {
+    if (this.composers.has(w.id)) return this.composers.get(w.id)!;
+    const passes = w.passes(this.renderer, this.camera);
+    if (!passes.length) return null;
+    const c = new EffectComposer(this.renderer);
+    c.addPass(new RenderPass(w.scene, this.camera));
+    for (const p of passes) c.addPass(p);
+    c.addPass(new OutputPass());
+    this.composers.set(w.id, c);
+    return c;
+  }
+
+  /**
+   * Before the jump shows a world: build its post-processing chain and compile its shaders (linking runs on the
+   * driver's worker threads, so the tunnel keeps moving), and the jump overlay's in the world's tone mapping.
+   * The variants actually drawn are finished by prime(), on the white flash.
+   */
+  private async warmUp(w: World): Promise<void> {
+    const r = this.renderer;
+    this.composerFor(w);
+    const tone = r.toneMapping;
+    const scene = r.compileAsync(w.scene, this.camera);
+    r.toneMapping = w.toneMapping ?? this.galleryToneMapping;
+    const overlay = r.compileAsync(this.warp.scene, this.warp.camera);
+    r.toneMapping = tone;
+    await Promise.all([scene, overlay]);
+  }
+
+  private primed = new Set<WorldId>();
+
+  /**
+   * One hidden frame of the world with nothing culled, then a wait until the GPU has finished it. ANGLE on Direct3D
+   * builds more of a program the first time each object is drawn (per vertex layout and target), on the GPU's main
+   * thread, which stalls every frame for seconds on a first visit. Called while the jump's flash holds the screen
+   * white, so the pause is invisible and the fall that follows draws only what is already built.
+   */
+  private async prime(w: World, label = false): Promise<void> {
+    if (this.primed.has(w.id)) return;
+    this.primed.add(w.id);
+    const composer = this.composerFor(w);
+    if (!composer) return;
+    if (label) {
+      ui.showSettling(true);
+      // let the line reach the screen: the page cannot repaint until the GPU is through
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+    await this.warmUp(w);
+    const r = this.renderer;
+    const cam = this.camera;
+    const avatar = this.avatar.root;
+    const home = avatar.parent;
+    const shown = avatar.visible;
+    const tone = r.toneMapping;
+    const target = r.getRenderTarget();
+    const pos = cam.position.clone();
+    const quat = cam.quaternion.clone();
+    const fov = cam.fov;
+    const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: markerTexture(), transparent: true, depthWrite: false, depthTest: false }));
+    const dust = this.dust.root;
+    const dustShown = dust.visible;
+    w.scene.add(avatar, marker, dust);
+    avatar.visible = true;
+    dust.visible = true;
+    r.toneMapping = w.toneMapping ?? this.galleryToneMapping;
+    cam.position.fromArray(w.startPose.position);
+    cam.lookAt(new THREE.Vector3().fromArray(w.startPose.target));
+    cam.fov = w.startPose.fov;
+    cam.updateProjectionMatrix();
+    const culled: THREE.Object3D[] = [];
+    w.scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+    // to the screen as well, like a real frame (the backbuffer needs its own variants), then the white flash over it
+    composer.render(0);
+    this.warp.render(r);
+    for (const o of culled) o.frustumCulled = true;
+    cam.position.copy(pos);
+    cam.quaternion.copy(quat);
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
+    r.setRenderTarget(target);
+    r.toneMapping = tone;
+    w.scene.remove(marker, dust);
+    if (home) home.add(avatar); else w.scene.remove(avatar);
+    avatar.visible = shown;
+    dust.visible = dustShown;
+    marker.material.map?.dispose();
+    marker.material.dispose();
+    await gpuIdle(r, 10);
+    if (label) ui.showSettling(false);
+  }
+
 
   private showGallery(): void {
     this.active = 'gallery';
@@ -392,4 +477,23 @@ export class SceneManager {
       if (c) c.render(0); else this.renderer.render(this.current.scene, this.camera);
     } else this.renderer.render(this.gallery.scene, this.camera);
   }
+}
+
+/** Resolves once the GPU has finished everything submitted so far (or after `maxSeconds`), without blocking. */
+function gpuIdle(renderer: THREE.WebGLRenderer, maxSeconds: number): Promise<void> {
+  const gl = renderer.getContext();
+  if (!(gl instanceof WebGL2RenderingContext)) return Promise.resolve();
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!sync) return Promise.resolve();
+  gl.flush();
+  const t0 = performance.now();
+  return new Promise((resolve) => {
+    const poll = () => {
+      if (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.SIGNALED || performance.now() - t0 > maxSeconds * 1000) {
+        gl.deleteSync(sync);
+        resolve();
+      } else setTimeout(poll, 16);
+    };
+    poll();
+  });
 }

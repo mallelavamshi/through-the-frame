@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { HotspotDef } from './types';
 
 let markerTex: THREE.CanvasTexture | null = null;
-function markerTexture(): THREE.CanvasTexture {
+export function markerTexture(): THREE.CanvasTexture {
   if (markerTex) return markerTex;
   const c = document.createElement('canvas');
   c.width = c.height = 128;

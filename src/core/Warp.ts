@@ -170,13 +170,19 @@ export class Warp {
   }
 }
 
-/** A puff of dust (or spray) kicked up around the landing spot. */
+/**
+ * A puff of dust (or spray) kicked up around the landing spot. Each mote is a small camera-facing sprite: as GL
+ * points, the motes right under the camera were drawn hundreds of pixels wide, and ANGLE's point emulation on
+ * Direct3D stalled the landing for over a second, every time.
+ */
 export class Dust {
-  readonly points: THREE.Points;
+  readonly root = new THREE.Group();
+  private readonly motes: THREE.Sprite[] = [];
+  private readonly mat: THREE.SpriteMaterial;
   private vel: Float32Array;
   private age = 0;
   private readonly life = 1.6;
-  private readonly count = 70;
+  private readonly count = 40;
 
   constructor(color = '#efe6d2') {
     const c = document.createElement('canvas');
@@ -187,44 +193,44 @@ export class Dust {
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, 64, 64);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.count * 3), 3));
+    this.mat = new THREE.SpriteMaterial({ color, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0 });
+    for (let i = 0; i < this.count; i++) {
+      const m = new THREE.Sprite(this.mat);
+      m.frustumCulled = false;
+      this.motes.push(m);
+      this.root.add(m);
+    }
     this.vel = new Float32Array(this.count * 3);
-    const mat = new THREE.PointsMaterial({ color, size: 0.55, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0 });
-    this.points = new THREE.Points(geo, mat);
-    this.points.frustumCulled = false;
-    this.points.visible = false;
+    this.root.visible = false;
   }
 
   burst(parent: THREE.Object3D, at: { x: number; z: number }, ground: number): void {
-    const pos = this.points.geometry.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < this.count; i++) {
       const a = (i / this.count) * Math.PI * 2 + Math.random() * 0.3;
       const r = 0.25 + Math.random() * 0.2;
-      pos.setXYZ(i, at.x + Math.cos(a) * r, ground + 0.05 + Math.random() * 0.1, at.z + Math.sin(a) * r);
+      this.motes[i].position.set(at.x + Math.cos(a) * r, ground + 0.05 + Math.random() * 0.1, at.z + Math.sin(a) * r);
       const s = 1.6 + Math.random() * 1.6;
       this.vel.set([Math.cos(a) * s, 0.4 + Math.random() * 0.9, Math.sin(a) * s], i * 3);
     }
-    pos.needsUpdate = true;
     this.age = 0;
-    parent.add(this.points);
-    this.points.visible = true;
+    this.mat.opacity = 0;
+    parent.add(this.root);
+    this.root.visible = true;
   }
 
   update(dt: number): void {
-    if (!this.points.visible) return;
+    if (!this.root.visible) return;
     this.age += dt;
-    const pos = this.points.geometry.getAttribute('position') as THREE.BufferAttribute;
     const drag = Math.exp(-dt * 3.2);
+    const k = this.age / this.life;
+    const size = 0.55 + k * 0.9;
     for (let i = 0; i < this.count; i++) {
       this.vel[i * 3] *= drag; this.vel[i * 3 + 1] = this.vel[i * 3 + 1] * drag - dt * 0.6; this.vel[i * 3 + 2] *= drag;
-      pos.setXYZ(i, pos.getX(i) + this.vel[i * 3] * dt, pos.getY(i) + this.vel[i * 3 + 1] * dt, pos.getZ(i) + this.vel[i * 3 + 2] * dt);
+      const m = this.motes[i];
+      m.position.x += this.vel[i * 3] * dt; m.position.y += this.vel[i * 3 + 1] * dt; m.position.z += this.vel[i * 3 + 2] * dt;
+      m.scale.setScalar(size);
     }
-    pos.needsUpdate = true;
-    const k = this.age / this.life;
-    const m = this.points.material as THREE.PointsMaterial;
-    m.opacity = 0.85 * Math.min(1, k * 8) * (1 - k);
-    m.size = 0.55 + k * 0.9;
-    if (k >= 1) { this.points.visible = false; this.points.removeFromParent(); }
+    this.mat.opacity = 0.85 * Math.min(1, k * 8) * (1 - k);
+    if (k >= 1) { this.root.visible = false; this.root.removeFromParent(); }
   }
 }

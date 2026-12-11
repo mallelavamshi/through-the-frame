@@ -55,3 +55,22 @@ describe('fallPose: the first-person drop into the world', () => {
     }
   });
 });
+
+describe('Dust', () => {
+  it('is drawn as camera-facing sprites, not GL points (ANGLE on Direct3D stalls for seconds on huge points)', async () => {
+    const ctx = { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, fillStyle: '' };
+    (globalThis as { document?: unknown }).document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+    const THREE = await import('three');
+    const { Dust } = await import('../../src/core/Warp');
+    const d = new Dust();
+    expect(d.root.children.length).toBeGreaterThan(20);
+    expect(d.root.children.every((c) => c instanceof THREE.Sprite)).toBe(true);
+    const parent = new THREE.Group();
+    d.burst(parent, { x: 1, z: 2 }, 0);
+    expect(d.root.parent).toBe(parent);
+    expect(d.root.visible).toBe(true);
+    for (let i = 0; i < 100; i++) d.update(0.05);
+    expect(d.root.parent).toBeNull();
+    expect(d.root.visible).toBe(false);
+  });
+});
