@@ -24,7 +24,7 @@ const WATER_Y = -0.35;
 
 /** Trees: x, z, height, which model. */
 const TREES: [number, number, number, 1 | 2][] = [
-  [-5.5, -6, 15, 1], [8, -2, 16, 2], [11, -12, 14, 1], [7, -24, 15, 2], [15, -28, 13, 1], [-2.5, -24, 14, 2],
+  [-5.5, -6, 15, 1], [11.5, -3.5, 16, 2], [11, -12, 14, 1], [7, -24, 15, 2], [15, -28, 13, 1], [-2.5, -24, 14, 2],
   [19, -9, 15, 2], [3, -40, 13, 1], [-4.5, -45, 12, 2], [12, -48, 14, 1], [24, -38, 15, 1], [-1, -70, 13, 2], [16, -70, 14, 1],
 ];
 
@@ -388,7 +388,7 @@ export function createSeuratWorld(): World {
     passes(r, camera) {
       renderer = r;
       viewer = camera;
-      pass ??= createPointillismPass(5);
+      pass ??= createPointillismPass(3);
       return [pass];
     },
     dispose() {

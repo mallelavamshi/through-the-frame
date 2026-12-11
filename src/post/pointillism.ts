@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 /**
- * Seurat's dots: the picture is resampled on a hexagonal grid of round dots `dotSize` CSS pixels
- * apart. Each dot takes the colour under its centre, then shifts it a little in hue and value, and
- * now and then flips towards the complementary colour — the eye mixes them back, as on the canvas.
- * Between dots a little of the pale canvas shows through.
+ * Seurat's dots: the picture is resampled on a hexagonal grid of small round dots `dotSize` CSS pixels
+ * apart. Each dot takes the colour under its centre and shifts it only a little, warmer or cooler,
+ * so the surface shimmers without losing the passage's colour. The whole is then graded to the
+ * painting's muted palette (tools/seurat-palette.mjs measures how close it is).
  */
 export function createPointillismPass(dotSize = 5): ShaderPass {
   const pass = new ShaderPass({
@@ -29,19 +29,28 @@ export function createPointillismPass(dotSize = 5): ShaderPass {
       vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
       float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
       vec3 dotColour(vec3 c, vec2 cell) {
+        // fine flecks that average back to the passage's colour, as on the canvas: most dots are the
+        // colour itself, a little lighter or darker; the rest lean orange, blue, violet or sun-yellow
         float r = h1(cell + 11.0);
-        vec3 j = vec3(h1(cell + 1.3), h1(cell + 2.7), h1(cell + 4.1)) - 0.5;
-        // purer than the mixed colour: push away from grey, then jitter hue and value a little
         float l = lum(c);
-        c = max(mix(vec3(l), c, 1.6), 0.0);
-        c *= 1.0 + j * 0.3;
-        c *= 0.92 + 0.16 * h1(cell + 6.6);
-        // Seurat's divided colour: tints of sunlight, warm and cool neighbours, and complements
-        if (r < 0.12) c = mix(c, vec3(1.0, 0.95, 0.75) * max(l * 2.2, 0.25), 0.4);
-        else if (r < 0.24) c *= vec3(1.2, 1.02, 0.75);
-        else if (r < 0.36) c *= vec3(0.8, 0.95, 1.3);
-        else if (r > 0.9) c = mix(c, max(vec3(l * 2.0) - c, 0.0) + vec3(0.02, 0.0, 0.04), 0.6);
+        c *= 0.84 + 0.32 * h1(cell + 6.6);
+        if (r < 0.14) c *= vec3(1.35, 1.0, 0.6);
+        else if (r < 0.28) c *= vec3(0.7, 0.95, 1.45);
+        else if (r < 0.36) c *= vec3(1.2, 0.78, 1.3);
+        else if (r < 0.46) c = mix(c, vec3(1.0, 0.94, 0.6) * max(l * 1.6, 0.12), 0.3);
+        // in the shade he set lighter green and blue dots among the dark ones
+        else if (r > 0.84) c += vec3(0.015, 0.045, 0.055) * (1.0 - smoothstep(0.08, 0.3, l));
         return c;
+      }
+      // the painting's own palette: colour held back, blue-green in the shade, yellow in the sun,
+      // and a little of the chalky afternoon haze
+      vec3 grade(vec3 c) {
+        float l = lum(c);
+        c = mix(vec3(l), c, 0.78);
+        c = pow(max(c, 0.0), vec3(1.1));
+        c *= mix(vec3(1.0), vec3(0.9, 1.02, 1.05), 1.0 - smoothstep(0.05, 0.35, l));
+        c *= mix(vec3(1.0), vec3(1.07, 1.03, 0.86), smoothstep(0.25, 0.65, l));
+        return mix(c, vec3(0.62, 0.6, 0.54), 0.05);
       }
       void main() {
         float s = dotSize * pixelRatio;
@@ -55,8 +64,8 @@ export function createPointillismPass(dotSize = 5): ShaderPass {
           float i0 = floor(g.x - shift);
           for (int di = -1; di <= 1; di++) {
             vec2 cell = vec2(i0 + float(di), j);
-            vec2 centre = (cell + vec2(shift, 0.0) + 0.5 + (h2(cell) - 0.5) * 0.35) * s;
-            float radius = s * (0.44 + 0.14 * h1(cell + 9.2));
+            vec2 centre = (cell + vec2(shift, 0.0) + 0.5 + (h2(cell) - 0.5) * 0.25) * s;
+            float radius = s * (0.56 + 0.1 * h1(cell + 9.2));
             float d = length(px - centre) / radius;
             if (d < best) {
               best = d;
@@ -65,10 +74,10 @@ export function createPointillismPass(dotSize = 5): ShaderPass {
           }
         }
         vec3 under = texture2D(tDiffuse, vUv).rgb;
-        // the canvas between dots shows less in the dark passages, where Seurat packed his dots
-        vec3 canvas = mix(under * 1.1, vec3(0.86, 0.83, 0.74), 0.35 * clamp(lum(under) * 3.0, 0.15, 1.0));
+        // between dots only a sliver of the ground shows, a shade lighter
         float aa = 1.5 / (s * 0.6);
-        vec3 c = mix(col, canvas, smoothstep(1.0 - aa, 1.0 + aa, best));
+        vec3 c = mix(col, under * 1.04, smoothstep(1.0 - aa, 1.0 + aa, best));
+        c = grade(c);
         // the painting's own dotted border, softly, at the screen edges
         vec2 e = min(vUv, 1.0 - vUv);
         c = mix(c, c * vec3(0.75, 0.7, 0.95), edge * (1.0 - smoothstep(0.0, 0.03, min(e.x, e.y))));
