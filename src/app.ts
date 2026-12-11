@@ -52,10 +52,14 @@ for (const id of WORLD_IDS) {
   const real = realWorlds[id];
   manager.register(id, stub || !real ? async () => createStubWorld(id, stub === 'fail') : real);
 }
-showIntro();
 addQualityToggle(quality.postFx);
 addSoundToggle(sound);
-sound.setPlace('gallery');
+// the museum arrival, then the title card; ?intro=0 starts straight in the gallery
+if (params.get('intro') === '0') {
+  gallery.museum.setDoors(1);
+  sound.setPlace('gallery');
+  showIntro();
+} else void manager.playIntro().then(showIntro);
 // audio may only start after a gesture: the first click or key unlocks it
 for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => sound.unlock(), { capture: true });
 addBehindButton(() => (manager.state === 'world' ? manager.current?.id ?? null : null));

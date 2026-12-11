@@ -4,7 +4,7 @@ import sharp from 'sharp';
 const BASE = process.env.BASE ?? 'http://localhost:5173/through-the-frame/';
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-await page.goto(`${BASE}?fx=full`);
+await page.goto(`${BASE}?fx=full&intro=0`);
 await page.locator('body[data-app-ready]').waitFor({ state: 'attached' });
 await page.waitForFunction(() => window.__ttf.debug.paintings().every((p) => p.loaded));
 await page.evaluate(() => {

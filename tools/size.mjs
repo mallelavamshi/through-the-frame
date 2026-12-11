@@ -12,7 +12,9 @@ export function sizeReport(files) {
     (path.startsWith('assets/') && /\.(js|css)$/.test(path) && !LAZY_CODE.test(path)) ||
     /^paintings\/.+\.(jpe?g|png|webp)$/.test(path) ||
     path === 'models/manifest.json' ||
-    path.startsWith('models/gallery/'));
+    path.startsWith('models/gallery/') ||
+    // the museum's props are in the arrival shot
+    path.startsWith('models/museum/'));
   const sum = (list) => list.reduce((s, f) => s + f.bytes, 0);
   const report = { critical: sum(critical), total: sum(files), criticalFiles: critical.map((f) => f.path) };
   return { ...report, ok: report.critical <= BUDGET.critical && report.total <= BUDGET.total };

@@ -14,6 +14,8 @@ import { WORLD_INFO } from '../content/worlds';
 import * as ui from '../ui/overlay';
 import { sound } from './Sound';
 import type { Avatar } from './Avatar';
+import { INTRO, MUSEUM, doorOpen, introPose } from '../gallery/Museum';
+import { showEnterPrompt } from '../ui/overlay';
 
 interface Anim { t: number; dur: number; step(k: number): void; resolve(): void }
 
@@ -88,6 +90,61 @@ export class SceneManager {
       this.worlds.set(id, p);
     }
     return p;
+  }
+
+  /**
+   * The arrival: the museum front, waiting for the click that unlocks sound (or flying in anyway after a while); then the
+   * drone glides up the steps, through the opening doors and the lobby into the gallery and hands over the controls.
+   * Once flying, a click or any key skips to the end; a key skips from the start.
+   */
+  async playIntro(): Promise<void> {
+    const museum = this.gallery.museum;
+    const start = this.gallery.startPose;
+    this.state = 'intro';
+    document.body.dataset.state = 'intro';
+    this.controls.enabled = false;
+    sound.setPlace('plaza');
+    museum.setDoors(0);
+    museum.setSun(1);
+    this.applyPose(introPose(0, start));
+    const removePrompt = showEnterPrompt();
+    let skipped = false, flying = false;
+    const finish = () => { for (const a of this.anims) a.t = a.dur; };
+    const skip = () => { skipped = true; finish(); };
+    // the first click ends the wait (and, through the app's unlock, starts the sound); once flying, a click skips
+    const onPointer = () => (flying ? skip() : finish());
+    window.addEventListener('pointerdown', onPointer);
+    window.addEventListener('keydown', skip);
+    // timed in rendered frames, not wall time, so a slow first load still shows the front before flying in
+    await this.tween(INTRO.wait, () => {});
+    flying = true;
+    removePrompt();
+    // the props pop in otherwise: give any still loading a moment before the flight
+    if (!skipped) await Promise.race([museum.ready, new Promise((r) => setTimeout(r, 3000))]);
+    let creaked = false;
+    if (!skipped) {
+      await this.tween(INTRO.glide, (k) => {
+        const p = introPose(k, start);
+        this.applyPose(p);
+        const z = p.position[2];
+        const open = doorOpen(z);
+        museum.setDoors(open);
+        if (open > 0 && !creaked) { creaked = true; sound.oneShot('doors'); }
+        // the sun fades through the lobby, so the gallery is lit as it always is when you arrive
+        museum.setSun(Math.min(1, Math.max(0, (z - MUSEUM.galleryDoorZ) / (MUSEUM.facadeZ - MUSEUM.galleryDoorZ))));
+        if (z < MUSEUM.facadeZ) sound.setPlace('gallery');
+      });
+    }
+    window.removeEventListener('pointerdown', onPointer);
+    window.removeEventListener('keydown', skip);
+    museum.setDoors(1);
+    museum.setSun(0);
+    sound.setPlace('gallery');
+    this.applyPose(start);
+    this.controls.setPose(start);
+    this.controls.setBounds(this.gallery.bounds);
+    this.controls.enabled = true;
+    this.dispatch({ type: 'intro-done' });
   }
 
   async enter(id: WorldId): Promise<void> {

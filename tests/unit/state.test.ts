@@ -23,3 +23,12 @@ describe('nextState', () => {
     expect(nextState('gallery', { type: 'exit' })).toBe('gallery');
   });
 });
+
+describe('intro', () => {
+  it('the museum arrival hands over to the gallery on intro-done, and ignores everything else', () => {
+    expect(nextState('intro', { type: 'intro-done' })).toBe('gallery');
+    expect(nextState('intro', { type: 'click-painting', world: 'vangogh' })).toBe('intro');
+    expect(nextState('intro', { type: 'exit' })).toBe('intro');
+    expect(nextState('gallery', { type: 'intro-done' })).toBe('gallery');
+  });
+});

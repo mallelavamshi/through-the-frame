@@ -17,6 +17,15 @@ export function showIntro(): void {
 
 let progressEl: HTMLDivElement | null = null;
 /** Loading indicator while a world downloads. null hides it. */
+/** The arrival's invitation, over the museum front: the click that unlocks sound and starts the flight. */
+export function showEnterPrompt(): () => void {
+  const el = document.createElement('div');
+  el.className = 'enter-prompt';
+  el.textContent = 'Click to enter';
+  document.body.appendChild(el);
+  return () => el.remove();
+}
+
 export function setProgress(p: number | null): void {
   if (p === null) { progressEl?.remove(); progressEl = null; return; }
   if (!progressEl) {

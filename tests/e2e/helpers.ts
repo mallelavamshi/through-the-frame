@@ -21,7 +21,8 @@ export interface TTF {
 declare global { interface Window { __ttf: TTF } }
 
 export async function boot(page: Page, query = '') {
-  await page.goto('./' + query);
+  // tests start in the gallery: skip the museum arrival
+  await page.goto('./' + (query ? `${query}&intro=0` : '?intro=0'));
   await expect(page.locator('body[data-app-ready]')).toBeAttached({ timeout: 10_000 });
   await expect.poll(() => page.evaluate(() => window.__ttf.debug.paintings().every((p) => p.loaded)), { timeout: 10_000 }).toBe(true);
   // dismiss the intro card

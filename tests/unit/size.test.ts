@@ -30,6 +30,11 @@ describe('sizeReport', () => {
     expect(r.criticalFiles).not.toContain('assets/capture-abc.js');
     expect(r.criticalFiles).not.toContain('models/seurat/tree1.glb');
   });
+  it('counts the museum props, seen on arrival, as critical; the avatar, only loaded on entering a world, is not', () => {
+    const r = sizeReport([...files, { path: 'models/museum/statue.glb', bytes: 0.5 * MB }, { path: 'models/avatar/standin.glb', bytes: 1 * MB }]);
+    expect(r.criticalFiles).toContain('models/museum/statue.glb');
+    expect(r.criticalFiles).not.toContain('models/avatar/standin.glb');
+  });
   it('flags budgets: 8 MB critical, 40 MB total', () => {
     expect(sizeReport(files).ok).toBe(true);
     expect(sizeReport([...files, { path: 'paintings/huge.jpg', bytes: 9 * MB }]).ok).toBe(false);

@@ -31,8 +31,9 @@ export interface World {
   /** Test hooks, exposed as window.__ttf.debug.world(name). */
   debug?: Record<string, (...args: never[]) => unknown>;
 }
-export type AppState = 'gallery' | 'entering' | 'world' | 'exiting' | 'error';
+export type AppState = 'intro' | 'gallery' | 'entering' | 'world' | 'exiting' | 'error';
 export type AppEvent =
+  | { type: 'intro-done' }
   | { type: 'click-painting'; world: WorldId }
   | { type: 'transition-done' }
   | { type: 'exit' }

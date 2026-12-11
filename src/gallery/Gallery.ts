@@ -5,6 +5,7 @@ import { WORLD_IDS, WORLD_INFO, titleLines } from '../content/worlds';
 import { framePose } from '../core/Transition';
 import { loadGLB, loadManifest, url } from '../core/assets';
 import { fitToLength } from '../core/fit';
+import { Museum } from './Museum';
 import { matte } from '../core/matte';
 
 const ROOM = { w: 13, h: 4.2, d: 9 };
@@ -115,6 +116,8 @@ export class Gallery {
   readonly startPose: CameraPose = { position: [0, 1.6, 3.4], target: [0, 1.6, BACK_Z], fov: 55 };
   readonly paintingMeshes = {} as Record<WorldId, THREE.Mesh>;
   readonly loaded = {} as Record<WorldId, boolean>;
+  /** The building around the room: the front, the plaza and the lobby the arrival flies through. */
+  readonly museum: Museum;
 
   constructor(renderer: THREE.WebGLRenderer) {
     const s = this.scene;
@@ -122,6 +125,7 @@ export class Gallery {
     const pmrem = new THREE.PMREMGenerator(renderer);
     s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     s.environmentIntensity = 0.45;
+    this.museum = new Museum(s);
 
     this.buildRoom();
     for (const id of WORLD_IDS) this.buildPainting(id, renderer);
@@ -139,7 +143,9 @@ export class Gallery {
     return framePose([m.position.x, m.position.y, m.position.z], [0, 0, 1], sz.w, sz.h, 50, aspect, 1.0);
   }
 
-  update(_dt: number, _t: number): void {}
+  update(dt: number, _t: number): void {
+    this.museum.update(dt);
+  }
 
   private buildRoom(): void {
     const wallMat = new THREE.MeshStandardMaterial({ color: '#d9cdb6', roughness: 0.92 });
@@ -152,7 +158,7 @@ export class Gallery {
     ceil.rotation.x = Math.PI / 2; ceil.position.y = ROOM.h;
     const back = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.h), wallMat);
     back.position.set(0, ROOM.h / 2, BACK_Z);
-    const front = back.clone(); front.rotation.y = Math.PI; front.position.z = ROOM.d / 2;
+    // the front wall, with the doorway from the lobby, belongs to the museum
     const left = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.d, ROOM.h), wallMat);
     left.rotation.y = Math.PI / 2; left.position.set(-ROOM.w / 2, ROOM.h / 2, 0);
     const right = left.clone(); right.rotation.y = -Math.PI / 2; right.position.x = ROOM.w / 2;
@@ -179,7 +185,7 @@ export class Gallery {
     for (const x of [-0.95, 0.95]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.5), wood); leg.position.set(x, 0.225, 0); bench.add(leg); }
     bench.add(seat);
     bench.position.set(0, 0, 0.9);
-    this.scene.add(floor, ceil, back, front, left, right, skirt, bench);
+    this.scene.add(floor, ceil, back, left, right, skirt, bench);
     void loadManifest()
       .then((m) => (m.gallery?.bench ? loadGLB(m.gallery.bench.url) : null))
       .then((g) => {
