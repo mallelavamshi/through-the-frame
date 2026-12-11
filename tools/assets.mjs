@@ -75,7 +75,9 @@ ASSETS.push(
 
 /** Motion name → the user's clip number in mocap/ (preferred) and a V2Fun library search (fallback). */
 export const MOTIONS = {
-  walk:   { clip: 'walk', search: 'a man walks forward slowly and naturally' },
+  // pinned: the first search's pick walked hunched, head bowed ~50° at the floor; this one was the most natural of 29
+  // library walks measured with tools/bvh-lean.mjs and tried on the museum visitor (2026-12-11)
+  walk:   { clip: 'walk', search: 'a man walks forward naturally with an upright posture, looking straight ahead', asset: 'motions/h3d/bvh/00034338_000.bvh' },
   wave:   { clip: 'wave', search: 'a person stands and waves hello with one hand' },
   row:    { clip: 'row', search: 'kneeling and rowing a boat with an oar' },
   brace:  { clip: 'brace', search: 'crouch down and look up in fear' },

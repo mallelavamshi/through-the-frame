@@ -209,6 +209,8 @@ export async function motionFor(name, useMocap = false) {
     });
     return { uri: first(t.result), source: `mocap-${clip}` };
   }
+  // a motion picked by hand from the library: its own cache key, so models already animated with an earlier pick redo it
+  if (spec.asset) return { uri: spec.asset, source: `library-${path.basename(spec.asset, '.bvh')}` };
   const r = await cachedStep(`library:${name}`, 'motions/retrievals', { text_prompt: spec.search });
   const pick = spec.pick ?? 0;
   return { uri: r.result[pick], source: 'library' };

@@ -7,7 +7,7 @@ import { measure } from '../core/fit';
 /**
  * Stills for the Behind the Frame panel: `?capture=<world>/<asset>&step=model|rig|motion&clip=<name>`
  * renders one V2Fun model on paper-coloured ground and sets body[data-captured] when the frame is
- * ready for tools/capture-behind.mjs to screenshot.
+ * ready for tools/capture-behind.mjs to screenshot. `&glb=<url>` shows any GLB instead (e.g. a trial walk from raw/).
  */
 export async function runCapture(params: URLSearchParams): Promise<void> {
   const [world, asset] = (params.get('capture') ?? '').split('/');
@@ -33,8 +33,9 @@ export async function runCapture(params: URLSearchParams): Promise<void> {
 
   const manifest = await loadManifest();
   const entry = manifest[world]?.[asset];
-  if (!entry) throw new Error(`no asset ${world}/${asset}`);
-  const gltf = await loadGLB(entry.url);
+  const url = params.get('glb') ?? entry?.url;
+  if (!url) throw new Error(`no asset ${world}/${asset}`);
+  const gltf = await loadGLB(url);
 
   const group = new THREE.Group();
   scene.add(group);
