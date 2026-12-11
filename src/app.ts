@@ -63,13 +63,17 @@ if (params.get('intro') === '0') {
 } else void manager.playIntro().then(showIntro);
 // audio may only start after a gesture: the first click or key unlocks it
 for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => sound.unlock(), { capture: true });
+document.addEventListener('visibilitychange', () => sound.setHidden(document.hidden));
 addBehindButton(() => (manager.state === 'world' ? manager.current?.id ?? null : null));
 
 // Click (not drag): paintings in the gallery, hotspots inside a world.
 const ndc = new THREE.Vector2();
 const raycaster = new THREE.Raycaster();
+// a click counts only where it was pressed: a press that skips the arrival must not open the painting it is released on
+let pressedIn: string | null = null;
+renderer.domElement.addEventListener('pointerdown', () => { pressedIn = manager.state; }, { capture: true });
 renderer.domElement.addEventListener('click', (e) => {
-  if (controls.dragged) return;
+  if (controls.dragged || pressedIn !== manager.state) return;
   ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
   if (manager.state === 'gallery') {
     raycaster.setFromCamera(ndc, camera);

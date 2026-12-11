@@ -35,6 +35,25 @@ test('the first click starts the flight (and the sound); a second click skips to
   expect(await page.evaluate(() => window.__ttf.state())).toBe('gallery');
 });
 
+test('a click held down while it skips the flight does not also open the painting under it', async ({ page }) => {
+  // where Van Gogh hangs on screen once the gallery is handed over
+  await page.goto('./?intro=0');
+  await expect(page.locator('body[data-app-ready]')).toBeAttached({ timeout: 30_000 });
+  const at = await page.evaluate(() => window.__ttf.debug.screenPos('vangogh'));
+  await ready(page);
+  const z0 = await z(page);
+  await page.mouse.click(at.x, at.y);
+  await expect.poll(() => z(page), { timeout: 8_000 }).toBeLessThan(z0 - 0.5);
+  // press, and keep holding until the gallery has been handed over: the release lands on the painting
+  await page.mouse.down();
+  await expect.poll(() => page.evaluate(() => window.__ttf.state()), { timeout: 10_000 }).toBe('gallery');
+  const now = await page.evaluate(() => window.__ttf.debug.screenPos('vangogh'));
+  expect(Math.hypot(now.x - at.x, now.y - at.y)).toBeLessThan(20);
+  await page.mouse.up();
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__ttf.state())).toBe('gallery');
+});
+
 test('Esc skips the arrival from the start', async ({ page }) => {
   await ready(page);
   await page.keyboard.press('Escape');
