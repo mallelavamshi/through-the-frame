@@ -26,10 +26,11 @@ export function applyLook(yaw: number, pitch: number, dx: number, dy: number, se
  * Third-person camera: orbiting `target` (the avatar's head) at `dist`. yaw follows the first-person
  * convention (camera looks along (-sin yaw, -cos yaw)); pitch raises the camera. Never below ground + 0.3 m.
  */
-export function followPose(target: Vec3, yaw: number, pitch: number, dist: number, fov: number, ground: number): CameraPose {
+export function followPose(target: Vec3, yaw: number, pitch: number, dist: number, fov: number, ground: number, lift = 0): CameraPose {
   const c = Math.cos(pitch);
   const y = Math.max(ground + 0.3, target[1] + Math.sin(pitch) * dist);
-  return { position: [target[0] + Math.sin(yaw) * c * dist, y, target[2] + Math.cos(yaw) * c * dist], target: [...target], fov };
+  // `lift` aims above the head: the avatar drops low in the frame and the world's sky fills it
+  return { position: [target[0] + Math.sin(yaw) * c * dist, y, target[2] + Math.cos(yaw) * c * dist], target: [target[0], target[1] + lift, target[2]], fov };
 }
 
 /** Walk `dist` metres relative to a camera yaw (f forward, s right), sliding along the disc edge. */
@@ -82,7 +83,7 @@ export class Controls {
   /** Where the follow camera wants to be right now. */
   followPoseNow(): CameraPose {
     const p = this.followed?.root.position ?? this.camera.position;
-    return followPose([p.x, this.ground + FOLLOW.head, p.z], this.orbit.yaw, this.orbit.pitch, FOLLOW.dist, this.camera.fov, this.ground);
+    return followPose([p.x, this.ground + FOLLOW.head, p.z], this.orbit.yaw, this.orbit.pitch, FOLLOW.dist, this.camera.fov, this.ground, this.bounds?.followLift ?? 0);
   }
   private pointer: { id: number; x: number; y: number; sx: number; sy: number } | null = null;
 

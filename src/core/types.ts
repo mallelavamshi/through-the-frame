@@ -5,7 +5,8 @@ export type WorldId = 'vangogh' | 'hokusai' | 'seurat';
 export type Vec3 = [number, number, number];
 export interface CameraPose { position: Vec3; target: Vec3; fov: number }
 /** Walkable XZ disc. */
-export interface WalkBounds { center: [number, number]; radius: number; eyeHeight: number; /** Floor height under the avatar (default 0). */ ground?: number }
+export interface WalkBounds { center: [number, number]; radius: number; eyeHeight: number; /** Floor height under the avatar (default 0). */ ground?: number;
+  /** How far above the avatar's head the follow camera aims (default 0): more of the world's sky in frame. */ followLift?: number }
 export interface HotspotDef {
   id: string;
   kind: 'note' | 'react';

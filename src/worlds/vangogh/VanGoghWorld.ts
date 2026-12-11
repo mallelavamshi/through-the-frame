@@ -176,7 +176,9 @@ export function createVanGoghWorld(): World {
 
   let painterly: ReturnType<typeof createPainterlyPass> | null = null;
   let viewer: THREE.Camera | null = null;
-  const bounds = { center: [0.8, 3] as [number, number], radius: 6, eyeHeight: 1.6 };
+  const bounds = { center: [0.8, 3] as [number, number], radius: 6, eyeHeight: 1.6,
+    // the camera trails low under the big sky: cypress, star and moon in frame, as painted
+    followLift: 0.9 };
 
   return {
     id: 'vangogh',

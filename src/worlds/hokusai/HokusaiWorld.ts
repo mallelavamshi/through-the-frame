@@ -167,7 +167,9 @@ export function createHokusaiWorld(): World {
   fujiSpot.position.copy(FUJI).add(new THREE.Vector3(0, 30, 0));
   sea.add(waveSpot, fujiSpot);
 
-  const bounds = { center: [0, 2.2] as [number, number], radius: 1.1, eyeHeight: 1.5, ground: 0 };
+  const bounds = { center: [0, 2.2] as [number, number], radius: 1.1, eyeHeight: 1.5, ground: 0,
+    // aim up enough to keep the great wave's crest in frame
+    followLift: 1.1 };
   const startPose = { position: [0.2, 1.5, 3.0] as [number, number, number], target: [-6, 7, -30] as [number, number, number], fov: 62 };
 
   const hotspots: HotspotDef[] = [

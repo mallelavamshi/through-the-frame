@@ -10,6 +10,11 @@ const fps = () => page.evaluate(() => new Promise((res) => {
   const tick = () => { n++; if (performance.now() - t0 < 5000) requestAnimationFrame(tick); else res(n / ((performance.now() - t0) / 1000)); };
   requestAnimationFrame(tick);
 }));
+// the museum front, while it waits for the click
+await page.goto(base);
+await page.waitForSelector('.enter-prompt');
+await page.waitForTimeout(1000);
+console.log('museum front', (await fps()).toFixed(1), 'fps');
 await page.goto(base + '?intro=0');
 await page.waitForSelector('body[data-app-ready]');
 await page.mouse.click(5, 5);

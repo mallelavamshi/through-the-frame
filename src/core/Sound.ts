@@ -24,8 +24,12 @@ const BEDS: Record<Place, [string, number][]> = {
   seurat: [['se_park', 1]],
 };
 const STEPS: Record<Place, string | null> = { plaza: null, gallery: 'gallery_steps', vangogh: 'vg_steps', hokusai: 'hk_steps', seurat: 'se_steps' };
-/** Now-and-then sounds: the horse and cart passing somewhere on Van Gogh's road. */
-const EXTRAS: Partial<Record<Place, { name: string; every: [number, number] }>> = { vangogh: { name: 'vg_horse', every: [18, 36] } };
+/** Now-and-then sounds: the horse and cart passing on Van Gogh's road; the horn player across La Grande Jatte. */
+const EXTRAS: Partial<Record<Place, { name: string; every: [number, number] }>> = {
+  vangogh: { name: 'vg_horse', every: [18, 36] },
+  seurat: { name: 'se_horn', every: [24, 48] },
+};
+export const extraFor = (p: Place): { name: string; every: [number, number] } | undefined => EXTRAS[p];
 
 export const bedFor = (p: Place): [string, number][] => BEDS[p];
 export const stepsFor = (p: Place): string | null => STEPS[p];

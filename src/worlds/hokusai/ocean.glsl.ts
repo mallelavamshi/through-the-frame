@@ -63,32 +63,59 @@ export function createOcean(size = 700, segments = 220, hole = new THREE.Vector4
         vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
         return mix(mix(h1(i), h1(i + vec2(1, 0)), u.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), u.x), u.y);
       }
+      float swell(vec2 p, float t) {
+        float h = 0.0;
+        ${glslSwells}
+        return h;
+      }
+      // ripples too small for the mesh: they only shape the bands, so the sea is drawn, not faceted
+      float ripple(vec2 p, float t) {
+        return 0.09 * sin(dot(p, vec2(0.93, 0.37)) * 1.55 - t * 2.3)
+             + 0.06 * sin(dot(p, vec2(0.52, -0.85)) * 2.3 - t * 2.9)
+             + 0.035 * sin(dot(p, vec2(0.99, -0.12)) * 3.4 - t * 3.6);
+      }
+      float line(float v, float w) {
+        float d = abs(fract(v) - 0.5);
+        return 1.0 - smoothstep(w, w + fwidth(v) * 1.2, d);
+      }
       void main() {
         vec2 hq = (vP - uHole.xy) / uHole.zw;
         if (dot(hq, hq) < 1.0) discard;
-        // band value: height plus a slow wobble so bands are not perfectly parallel
-        float b = vH * 0.75 + (vnoise(vP * 0.06 + uTime * 0.03) - 0.5) * 0.9;
-        vec3 deep = lin(vec3(0.11, 0.2, 0.39));
-        vec3 mid = lin(vec3(0.18, 0.36, 0.58));
+        float near = 1.0 - smoothstep(40.0, 140.0, vDist);
+        // the surface height per pixel, not per vertex: smooth, curving bands
+        float H = swell(vP, uTime) + ripple(vP, uTime) * near * 0.6;
+        float wob = (vnoise(vP * 0.06 + uTime * 0.03) - 0.5) * 0.9;
+        float b = H * 0.75 + wob;
+        vec3 deep = lin(vec3(0.09, 0.17, 0.36));
+        vec3 mid = lin(vec3(0.16, 0.33, 0.56));
         vec3 pale = lin(vec3(0.55, 0.7, 0.8));
         vec3 foam = lin(vec3(0.95, 0.93, 0.87));
-        vec3 col = b < -0.35 ? deep : b < 0.25 ? mid : b < 0.75 ? pale : foam;
-        // thin parallel stripes running along each swell, as cut into the woodblock
-        float stripe = sin(dot(vP, vec2(0.15, 1.0)) * 1.3 + vH * 3.0);
-        if (b > -0.35 && b < 0.75 && stripe > 0.82) col = mix(col, pale, 0.65);
+        vec3 ink = lin(vec3(0.07, 0.12, 0.24));
+        // the foam's lower edge is scalloped into the clawed fingers of the print
+        vec2 along = vec2(-0.15, 1.0);
+        float claw = pow(abs(sin(dot(vP, along) * 1.9 + vnoise(vP * 0.35) * 2.5)), 2.5);
+        float foamAt = 0.72 - 0.16 * claw * near;
+        vec3 col = b < -0.35 ? deep : b < 0.25 ? mid : b < foamAt ? pale : foam;
+        // pale veins running along the swell fronts and bending over them, as cut into the woodblock
+        float phase = dot(vP, vec2(0.989, 0.148)) * 0.55 + H * 1.4 + (vnoise(vP * 0.08) - 0.5) * 1.6;
+        float veins = line(phase, 0.06) * smoothstep(0.0, 0.35, vnoise(vP * 0.21 + 3.0)) * near;
+        if (b < 0.25) col = mix(col, b < -0.35 ? mid : pale, veins * 0.85);
+        // finer dark grain inside the pale band
+        float grain = line(phase * 2.0 + 0.25, 0.05) * near;
+        if (b >= 0.25 && b < foamAt) col = mix(col, mid, grain * 0.55);
         // carved lines where bands meet
         float edge = 0.0;
         for (int i = 0; i < 3; i++) {
-          float level = i == 0 ? -0.35 : i == 1 ? 0.25 : 0.75;
+          float level = i == 0 ? -0.35 : i == 1 ? 0.25 : foamAt;
           float d = abs(b - level) / max(fwidth(b), 1e-4);
           edge = max(edge, 1.0 - smoothstep(0.6, 1.6, d));
         }
-        col = mix(col, lin(vec3(0.08, 0.13, 0.25)), edge * 0.85);
-        // foam spray dots on the crests
+        col = mix(col, ink, edge * 0.85);
+        // foam spray dots over the crests
         vec2 g = floor(vP * 1.6);
         vec2 f = fract(vP * 1.6) - 0.5;
         float dots = step(length(f - (vec2(h1(g), h1(g + 7.3)) - 0.5) * 0.6), 0.12) * step(0.78, h1(g + 3.1));
-        col = mix(col, foam, dots * smoothstep(0.1, 0.6, b) * (1.0 - smoothstep(0.75, 0.8, b)));
+        col = mix(col, foam, dots * smoothstep(0.1, 0.6, b) * (1.0 - smoothstep(foamAt, foamAt + 0.05, b)));
         // far sea flattens into the deep blue under Fuji
         col = mix(col, lin(vec3(0.16, 0.24, 0.4)), smoothstep(120.0, 320.0, vDist));
         gl_FragColor = vec4(col, 1.0);

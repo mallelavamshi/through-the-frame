@@ -43,3 +43,15 @@ describe('loopBounds', () => {
     expect(loopBounds(new Float32Array(500), 1000)).toEqual({ start: 0, end: 0.5 });
   });
 });
+
+describe('now-and-then sounds', () => {
+  it("a horse passes on Van Gogh's road, and the horn player on La Grande Jatte plays now and then", async () => {
+    const { extraFor } = await import('../../src/core/Sound');
+    expect(extraFor('vangogh')?.name).toBe('vg_horse');
+    const horn = extraFor('seurat');
+    expect(horn?.name).toBe('se_horn');
+    expect(horn!.every[0]).toBeGreaterThanOrEqual(20);
+    expect(horn!.every[1]).toBeLessThanOrEqual(60);
+    expect(extraFor('gallery')).toBeUndefined();
+  });
+});

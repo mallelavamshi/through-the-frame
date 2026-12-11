@@ -43,6 +43,13 @@ describe('follow camera', () => {
     expect(q.position[1]).toBeCloseTo(1.5 + 4 * Math.sin(0.5));
     expect(q.position[2]).toBeCloseTo(0);
   });
+  it('can aim above the head (lift), so the avatar sits low and the sky fills the frame, without moving the camera', async () => {
+    const { followPose } = await import('../../src/core/Controls');
+    const plain = followPose([0, 1.5, 0], 0, 0.2, 4, 60, 0);
+    const lifted = followPose([0, 1.5, 0], 0, 0.2, 4, 60, 0, 1.2);
+    expect(lifted.position).toEqual(plain.position);
+    expect(lifted.target).toEqual([0, 2.7, 0]);
+  });
   it('never puts the camera under the ground', async () => {
     const { followPose } = await import('../../src/core/Controls');
     const p = followPose([0, 1.5, 0], 0, -1.2, 4, 60, 0);
