@@ -73,8 +73,8 @@ export function setBackButton(visible: boolean, onClick?: () => void): void {
   document.body.appendChild(backEl);
 }
 
-/** Where the demo video lives (set in Task 10). */
-export const DEMO_VIDEO_URL = '#';
+/** Where the demo video is linked from (the project page, until the video has its own address). */
+export const DEMO_VIDEO_URL = 'https://github.com/mallelavamshi/through-the-frame#readme';
 
 /** Shown instead of the gallery when the browser has no WebGL. */
 export function showNoWebGL(): void {

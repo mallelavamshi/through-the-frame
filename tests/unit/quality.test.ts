@@ -41,3 +41,10 @@ describe('detectWebGL', () => {
     expect(detectWebGL(make)).toBe(true);
   });
 });
+
+describe('detectWebGL with only WebGL1', () => {
+  it('is false when the browser offers only WebGL1 (three.js needs WebGL2)', () => {
+    const make = () => ({ getContext: (k: string) => (k === 'webgl' ? {} : null) }) as unknown as HTMLCanvasElement;
+    expect(detectWebGL(make)).toBe(false);
+  });
+});

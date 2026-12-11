@@ -25,11 +25,11 @@ export function pickQuality(hints: QualityHints): Quality {
   return small ? { pixelRatio: Math.min(1, cap), postFx: 'cheap' } : { pixelRatio: cap, postFx: 'full' };
 }
 
-/** Whether this browser can give us WebGL at all (checked before creating the renderer, which throws). */
+/** Whether this browser gives us WebGL2, which three.js needs (checked before creating the renderer, which throws). */
 export function detectWebGL(makeCanvas: () => HTMLCanvasElement = () => document.createElement('canvas')): boolean {
   try {
     const c = makeCanvas();
-    return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
+    return !!c.getContext('webgl2');
   } catch {
     return false;
   }

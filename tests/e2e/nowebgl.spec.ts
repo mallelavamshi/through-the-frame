@@ -6,5 +6,7 @@ test('without WebGL, a card points to the demo video instead of a blank page', a
   await page.goto('./');
   await expect(page.getByText('Through the Frame needs WebGL. Watch the demo video instead.')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole('link', { name: 'Watch the demo' })).toBeVisible();
+  // a real destination, not a placeholder
+  await expect(page.getByRole('link', { name: 'Watch the demo' })).toHaveAttribute('href', /^https:\/\//);
   await expect(page.locator('canvas')).toHaveCount(0);
 });

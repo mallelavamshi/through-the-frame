@@ -7,4 +7,5 @@ const params = new URLSearchParams(location.search);
 if (!detectWebGL()) showNoWebGL();
 // ?capture renders one model for the Behind the Frame stills (tools/capture-behind.mjs)
 else if (params.has('capture')) void import('./dev/capture').then((m) => m.runCapture(params));
-else void import('./app');
+// a browser that passed the check but still cannot start the app gets the same card, not a blank page
+else import('./app').catch(() => showNoWebGL());
