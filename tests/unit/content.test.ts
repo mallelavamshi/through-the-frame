@@ -41,3 +41,18 @@ describe('titleLines', () => {
     expect(titleLines('seurat')).toEqual(['A Sunday on La Grande Jatte', 'Georges Seurat · 1884–86']);
   });
 });
+
+describe('what the project says about its V2Fun models', () => {
+  it('matches the models it actually ships', async () => {
+    const fs = await import('node:fs');
+    const m = JSON.parse(fs.readFileSync('public/models/manifest.json', 'utf8')) as Record<string, Record<string, { animations?: string[] }>>;
+    const all = Object.values(m).flatMap((g) => Object.values(g));
+    const inside = ['vangogh', 'hokusai', 'seurat'].flatMap((w) => Object.values(m[w]));
+    const animated = (xs: { animations?: string[] }[]) => xs.filter((x) => x.animations?.length).length;
+    const behind = fs.readFileSync('src/gallery/BehindTheFrame.ts', 'utf8');
+    expect(behind).toContain(`${all.length} models, ${animated(all)} animated`);
+    const readme = fs.readFileSync('README.md', 'utf8');
+    expect(readme).toContain(`(${inside.length} models, ${animated(inside)} of them animated)`);
+    expect(readme).toContain(`${all.length} models, ${animated(all)} animated in all`);
+  });
+});

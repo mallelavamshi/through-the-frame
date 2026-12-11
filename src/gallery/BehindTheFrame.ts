@@ -108,7 +108,7 @@ export function openBehindTheFrame(world: WorldId = 'vangogh'): void {
     <div class="behind-tabs" role="tablist">${ORDER.map((id) => `<button role="tab" data-tab="${id}">${STORIES[id].tab}</button>`).join('')}</div>
     ${ORDER.map((id) => `<section role="tabpanel" data-page="${id}" aria-label="${STORIES[id].tab}">
       <p class="behind-painting">${STORIES[id].painting}</p>${STORIES[id].chains.map(chainHtml).join('')}</section>`).join('')}
-    <p class="behind-foot">Made with V2Fun AI 3D modeling and AI motion · 20 models, 9 animated characters</p>
+    <p class="behind-foot">Made with V2Fun AI 3D modeling and AI motion · 33 models, 19 animated</p>
   </div>`;
   panel.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
