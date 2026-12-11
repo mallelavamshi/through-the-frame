@@ -76,7 +76,9 @@ export async function runCapture(params: URLSearchParams): Promise<void> {
     });
   } else {
     // three moments of the motion, side by side, the earlier ones fainter
-    const times = [0.1, 0.35, 0.6];
+    // ?times=0,0.25,… lays out any moments, all solid (for choosing held poses)
+    const picked = params.get('times')?.split(',').map(Number).filter((n) => Number.isFinite(n));
+    const times = picked?.length ? picked : [0.1, 0.35, 0.6];
     const one = Character.fromGLTF(gltf);
     const probe = one.action(clip);
     const dur = probe?.getClip().duration ?? 1;
@@ -87,7 +89,7 @@ export async function runCapture(params: URLSearchParams): Promise<void> {
       const a = c.action(clip);
       if (a) { a.time = f * dur; }
       c.update(0.0001);
-      const fade = 0.45 + 0.55 * (i / (times.length - 1));
+      const fade = picked?.length ? 1 : 0.45 + 0.55 * (i / (times.length - 1));
       c.root.traverse((o) => {
         const m = o as THREE.Mesh;
         if (!m.isMesh) return;

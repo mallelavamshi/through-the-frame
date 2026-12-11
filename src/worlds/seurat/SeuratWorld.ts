@@ -1,24 +1,26 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { HotspotDef, Vec3, World } from '../../core/types';
+import type { HotspotDef, World } from '../../core/types';
 import { loadAll, loadManifest } from '../../core/assets';
 import { Character } from '../../core/Character';
 import { fitToHeight, fitToLength, measure } from '../../core/fit';
 import { matte } from '../../core/matte';
 import { quality } from '../../core/quality';
 import { createPointillismPass } from '../../post/pointillism';
+import { BANK_X, STROLL, besidePath, pathLength, Crowd, type CrowdModel } from './crowd';
+
+export { besidePath, pathLength };
 
 /** Every V2Fun model this world places. */
-export const SEURAT_ASSETS = ['tree1', 'tree2', 'parasol_lady', 'tophat_man', 'fisher', 'girl', 'dog', 'monkey', 'sailboat'] as const;
+export const SEURAT_ASSETS = [
+  'tree1', 'tree2', 'parasol_lady', 'tophat_man', 'fisher', 'girl', 'dog', 'monkey', 'sailboat',
+  'reclining_man', 'seated_lady', 'nurse', 'old_lady', 'soldier', 'horn_player', 'mother', 'reader',
+] as const;
 type Asset = (typeof SEURAT_ASSETS)[number];
 
-/** The island's bank runs along z at this x; the Seine lies to the left of it. */
-const BANK_X = -8;
 const FAR_BANK_X = -78;
 const WATER_Y = -0.35;
 
-/** The couple's afternoon loop (closed), starting large on the right of the first view. */
-const STROLL: Vec3[] = [[3.2, 0, 0.5], [-2, 0, -3.5], [-3, 0, -12], [2.5, 0, -17], [6.5, 0, -9], [5, 0, -3], [3.2, 0, 0.5]];
 
 /** Trees: x, z, height, which model. */
 const TREES: [number, number, number, 1 | 2][] = [
@@ -27,27 +29,6 @@ const TREES: [number, number, number, 1 | 2][] = [
 ];
 
 const srgb = (hex: string) => new THREE.Color(hex);
-
-/** A path beside `points`, `side` metres to the walker's left, so two people can walk it together. */
-export function besidePath(points: Vec3[], side: number): Vec3[] {
-  const n = points.length;
-  const closed = Math.hypot(points[0][0] - points[n - 1][0], points[0][2] - points[n - 1][2]) < 1e-6;
-  return points.map((p, i) => {
-    const prev = points[i > 0 ? i - 1 : closed ? n - 2 : 0];
-    const next = points[i < n - 1 ? i + 1 : closed ? 1 : n - 1];
-    let dx = next[0] - prev[0], dz = next[2] - prev[2];
-    const len = Math.hypot(dx, dz) || 1;
-    dx /= len; dz /= len;
-    return [p[0] + dz * side, p[1], p[2] - dx * side] as Vec3;
-  });
-}
-
-/** Length of a polyline in the ground plane. */
-export function pathLength(points: Vec3[]): number {
-  let s = 0;
-  for (let i = 1; i < points.length; i++) s += Math.hypot(points[i][0] - points[i - 1][0], points[i][2] - points[i - 1][2]);
-  return s;
-}
 
 function createSky(): THREE.Mesh {
   const mat = new THREE.ShaderMaterial({
@@ -330,6 +311,10 @@ export function createSeuratWorld(): World {
       anchorOn(monkeySpot, monkey, [0.6, 0.6, 0.6]);
     }
 
+    const models: Partial<Record<CrowdModel, GLTF>> = {};
+    for (const [name, gltf] of g) models[name as CrowdModel] = gltf;
+    crowd = new Crowd(scene, models, { shadows: !lite, start: [0.8, 4.5] });
+
     const boatSrc = g.get('sailboat');
     if (boatSrc) {
       for (const [x, z, h] of [[-34, -26, 6.5], [-52, -70, 7], [-28, -115, 6]] as const) {
@@ -343,6 +328,7 @@ export function createSeuratWorld(): World {
     }
   }
 
+  let crowd: Crowd | null = null;
   let pass: ReturnType<typeof createPointillismPass> | null = null;
   let renderer: THREE.WebGLRenderer | null = null;
   let viewer: THREE.Camera | null = null;
@@ -367,6 +353,7 @@ export function createSeuratWorld(): World {
     },
     update(dt, t) {
       for (const c of Object.values(people)) c.update(dt);
+      crowd?.update(dt, viewer?.position ?? null);
       for (const spot of [coupleSpot, girlSpot, fisherSpot, monkeySpot]) {
         const f = spot.userData.follow as THREE.Object3D | undefined;
         if (f) spot.position.copy(f.getWorldPosition(tmp));
@@ -416,7 +403,7 @@ export function createSeuratWorld(): World {
     },
     debug: {
       clip: (name: string) => people[name]?.current ?? null,
-      people: () => Object.keys(people).length,
+      people: () => Object.keys(people).length + (crowd?.figures.length ?? 0),
       show: (name: string, on: boolean) => { const o = scene.getObjectByName(name); if (o) o.visible = on; return !!o; },
       position: (name: string) => {
         const p = people[name]?.root.position;

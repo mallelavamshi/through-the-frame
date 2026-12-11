@@ -8,8 +8,8 @@ test.setTimeout(420_000);
 test('Seurat world: dotted lawn and river, the angler reacts when clicked, walking stays in bounds, Esc returns', async ({ page }) => {
   await boot(page);
   await enterWorld(page, 'seurat', 240_000);
-  // the couple, the girl in white and the angler
-  expect(await page.evaluate(() => window.__ttf.debug.world('people'))).toBe(4);
+  // the whole crowd of the painting, not just the strolling couple, the girl and the angler
+  expect(await page.evaluate(() => window.__ttf.debug.world('people'))).toBeGreaterThanOrEqual(30);
   await page.screenshot({ path: 'test-results/seurat-start.png' });
 
   const look = (target: [number, number, number]) =>
