@@ -28,8 +28,9 @@ export const TIMELINE: Cue[] = [
   { at: 14, do: 'enter', world: 'vangogh' },
 
   { at: 22.5, do: 'caption', text: 'Vincent van Gogh · Road with Cypress and Star, 1890' },
+  // first person walks 2.5 m/s: short walks keep clear of the walkable edge, where the picture turns to bare canvas
   { at: 23, do: 'keys', down: ['KeyW'] },
-  { at: 26, do: 'keys', up: ['KeyW'] },
+  { at: 24.5, do: 'keys', up: ['KeyW'] },
   { at: 26.5, do: 'hotspot', id: 'wayfarers' },
   { at: 27, do: 'caption', text: 'Click what you see: the late wayfarers wave back' },
   { at: 31, do: 'caption', text: 'The wayfarers, the horse, the inn, the canes: all made with V2Fun' },
@@ -39,8 +40,9 @@ export const TIMELINE: Cue[] = [
   { at: 36, do: 'hotspot', id: 'star' },
   { at: 41, do: 'close-note' },
   { at: 41.5, do: 'orbit', dx: -320, dy: -40, dur: 3.5 },
-  { at: 45, do: 'keys', down: ['KeyW'] },
-  { at: 48, do: 'keys', up: ['KeyW'] },
+  // a step back, to take in the road once more before leaving
+  { at: 45, do: 'keys', down: ['KeyS'] },
+  { at: 46.5, do: 'keys', up: ['KeyS'] },
   { at: 48.5, do: 'exit' },
 
   { at: 53.5, do: 'enter', world: 'hokusai' },
@@ -59,9 +61,9 @@ export const TIMELINE: Cue[] = [
   { at: 85.5, do: 'enter', world: 'seurat' },
   { at: 94.5, do: 'caption', text: 'Georges Seurat · A Sunday on La Grande Jatte, 1884–86' },
   { at: 95, do: 'keys', down: ['KeyW'] },
+  { at: 97, do: 'keys', up: ['KeyW'] },
   { at: 99, do: 'caption', text: 'All 41 people in the park, alive: modelled, rigged and animated in V2Fun' },
   { at: 100, do: 'orbit', dx: 300, dy: 0, dur: 4 },
-  { at: 104, do: 'keys', up: ['KeyW'] },
   { at: 104.5, do: 'caption', text: null },
   { at: 105, do: 'hotspot', id: 'fisher' },
   { at: 108.5, do: 'behind', open: true },
