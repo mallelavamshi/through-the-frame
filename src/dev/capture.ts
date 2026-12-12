@@ -79,6 +79,8 @@ export async function runCapture(params: URLSearchParams): Promise<void> {
     // three moments of the motion, side by side, the earlier ones fainter
     // ?times=0,0.25,… lays out any moments, all solid (for choosing held poses)
     const picked = params.get('times')?.split(',').map(Number).filter((n) => Number.isFinite(n));
+    // &yaw= turns the figures (radians; 0 = facing the camera, π = from behind); nearly in profile by default
+    const yaw = Number(params.get('yaw') ?? 1.15);
     const times = picked?.length ? picked : [0.1, 0.35, 0.6];
     const one = Character.fromGLTF(gltf);
     const probe = one.action(clip);
@@ -99,13 +101,13 @@ export async function runCapture(params: URLSearchParams): Promise<void> {
         mat.opacity = fade;
         m.material = mat;
       });
-      c.root.rotation.y = 1.15;
+      c.root.rotation.y = yaw;
       c.root.updateMatrixWorld(true);
       const b = measure(c.root);
       c.root.position.x = x - b.min.x;
       x += (b.max.x - b.min.x) * 1.05;
       // nearly in profile, so strides and pulls read
-      c.root.rotation.y = 1.15;
+      c.root.rotation.y = yaw;
       group.add(c.root);
     });
   }

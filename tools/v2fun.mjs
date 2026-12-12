@@ -143,7 +143,13 @@ export async function download(t, assetPath, dest) {
     d = downloadsOf(fresh).find((x) => x.asset_path === assetPath) ?? downloadsOf(fresh)[0];
   }
   if (!d) throw new Error(`no download for ${assetPath} in task ${t.task_uuid}`);
-  const res = await fetch(d.download_url);
+  let res = await fetch(d.download_url);
+  if (res.status === 403) {
+    // a cached presigned link that has expired: ask for the task again, which signs fresh ones
+    const fresh = await call('GET', `${t._path}/${t.task_uuid}`);
+    const f = downloadsOf(fresh).find((x) => x.asset_path === assetPath) ?? downloadsOf(fresh)[0];
+    if (f) res = await fetch(f.download_url);
+  }
   if (!res.ok) throw new Error(`download ${assetPath} → ${res.status}`);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.writeFileSync(dest, Buffer.from(await res.arrayBuffer()));

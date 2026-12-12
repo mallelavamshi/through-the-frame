@@ -40,7 +40,7 @@ test('Hokusai world: printed sea and sky, the rowers brace when clicked, walking
   await page.keyboard.down('w');
   await page.waitForTimeout(3000);
   await page.keyboard.up('w');
-  const [p, b] = await page.evaluate(() => [window.__ttf.debug.avatarXZ(), window.__ttf.debug.bounds()!] as const);
+  const [p, b] = await page.evaluate(() => [window.__ttf.debug.eyeXZ(), window.__ttf.debug.bounds()!] as const);
   expect(Math.hypot(p.x - b.center[0], p.z - b.center[1])).toBeLessThanOrEqual(b.radius + 0.01);
 
   await exitWorld(page, 120_000);

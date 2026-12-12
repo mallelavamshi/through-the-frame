@@ -220,19 +220,5 @@
         "walk"
       ]
     }
-  },
-  "avatar": {
-    "standin": {
-      "url": "models/avatar/standin.glb",
-      "bytes": 802888,
-      "animations": [
-        "brace",
-        "idle",
-        "land",
-        "sit",
-        "walk",
-        "wave"
-      ]
-    }
   }
 }

@@ -33,19 +33,19 @@ export const TIMELINE: Cue[] = [
   { at: 26.5, do: 'hotspot', id: 'wayfarers' },
   { at: 27, do: 'caption', text: 'Click what you see: the late wayfarers wave back' },
   { at: 31, do: 'caption', text: 'The wayfarers, the horse, the inn, the canes: all made with V2Fun' },
-  // a drag to the right swings the view left: up to the cypress and the star
-  { at: 31.5, do: 'orbit', dx: 300, dy: -40, dur: 4 },
+  // a drag to the right and down swings the view left and up: to the cypress and the star
+  { at: 31.5, do: 'orbit', dx: 300, dy: 40, dur: 4 },
   { at: 35.5, do: 'caption', text: null },
   { at: 36, do: 'hotspot', id: 'star' },
   { at: 41, do: 'close-note' },
-  { at: 41.5, do: 'orbit', dx: -320, dy: 40, dur: 3.5 },
+  { at: 41.5, do: 'orbit', dx: -320, dy: -40, dur: 3.5 },
   { at: 45, do: 'keys', down: ['KeyW'] },
   { at: 48, do: 'keys', up: ['KeyW'] },
   { at: 48.5, do: 'exit' },
 
   { at: 53.5, do: 'enter', world: 'hokusai' },
   { at: 62.5, do: 'caption', text: 'Katsushika Hokusai · Under the Wave off Kanagawa, c. 1831' },
-  { at: 63, do: 'orbit', dx: 200, dy: -30, dur: 3 },
+  { at: 63, do: 'orbit', dx: 200, dy: 30, dur: 3 },
   { at: 66.5, do: 'hotspot', id: 'wave' },
   { at: 67, do: 'caption', text: 'A live ink-and-woodblock sea; the boats and rowers made with V2Fun' },
   { at: 71.5, do: 'close-note' },

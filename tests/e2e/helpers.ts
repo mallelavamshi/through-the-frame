@@ -9,8 +9,8 @@ export interface TTF {
     entries(): number;
     activeClip(objectName: string): string | null;
     cameraXZ(): { x: number; z: number };
-    avatarXZ(): { x: number; z: number };
-    avatar(): { source: string; mode: string; inScene: boolean; feet: number; head: number; rootY: number };
+    eyeXZ(): { x: number; z: number };
+    mode(): 'look' | 'follow';
     bounds(): { center: [number, number]; radius: number; eyeHeight: number } | null;
     hotspotScreenPos(id: string): { x: number; y: number } | null;
     pose(position: [number, number, number], target: [number, number, number], fov?: number): void;

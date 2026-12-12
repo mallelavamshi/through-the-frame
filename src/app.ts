@@ -5,7 +5,6 @@ import { SceneManager } from './core/SceneManager';
 import { addQualityToggle, addSoundToggle, showIntro } from './ui/overlay';
 import { openHeadset, removeHeadset, showHeadsetBadge } from './ui/headset';
 import { sound } from './core/Sound';
-import { Avatar } from './core/Avatar';
 import { addBehindButton } from './gallery/BehindTheFrame';
 import { WORLD_IDS } from './content/worlds';
 import { createStubWorld } from './worlds/stub/StubWorld';
@@ -39,8 +38,7 @@ const controls = new Controls(camera, renderer.domElement);
 controls.setPose(gallery.startPose);
 controls.setBounds(gallery.bounds);
 controls.enabled = true;
-const avatar = new Avatar();
-const manager = new SceneManager(renderer, camera, gallery, controls, avatar);
+const manager = new SceneManager(renderer, camera, gallery, controls);
 
 /** Real worlds are added by their own tasks; until then (or with ?stub) every painting opens a stub world. */
 const realWorlds: Partial<Record<WorldId, () => Promise<World>>> = {
@@ -155,11 +153,9 @@ const toScreen = (v: THREE.Vector3) => {
     },
     entries: () => manager.entries,
     cameraXZ: () => ({ x: camera.position.x, z: camera.position.z }),
-    avatarXZ: () => ({ x: avatar.root.position.x, z: avatar.root.position.z }),
-    avatar: () => {
-      const b = new THREE.Box3().setFromObject(avatar.root, true);
-      return { source: avatar.source, mode: controls.mode, inScene: avatar.root.parent !== null, feet: b.min.y, head: b.max.y, rootY: avatar.root.position.y };
-    },
+    /** Where you stand (x, z), and whether the keys walk you (look) or something else. */
+    eyeXZ: () => ({ x: camera.position.x, z: camera.position.z }),
+    mode: () => controls.mode,
     /** Point the camera (for screenshots and checks); fov defaults to the current one. */
     pose: (position: [number, number, number], target: [number, number, number], fov = camera.fov) => controls.setPose({ position, target, fov }),
     bounds: () => manager.current?.bounds ?? null,

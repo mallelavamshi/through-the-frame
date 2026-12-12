@@ -13,7 +13,6 @@ import type { Gallery } from '../gallery/Gallery';
 import { WORLD_INFO } from '../content/worlds';
 import * as ui from '../ui/overlay';
 import { sound } from './Sound';
-import type { Avatar } from './Avatar';
 import { INTRO, MUSEUM, doorOpen, introPose } from '../gallery/Museum';
 import { showEnterPrompt } from '../ui/overlay';
 import { Stillness, drawables } from './prep';
@@ -29,7 +28,7 @@ function poseOf(cam: THREE.PerspectiveCamera): CameraPose {
   return { position: [p.x, p.y, p.z], target: [p.x + dir.x, p.y + dir.y, p.z + dir.z], fov: cam.fov };
 }
 
-/** Where the avatar starts in a world: a few steps ahead of the landing view, facing along it, inside the disc. */
+/** Where you land in a world: a few steps ahead of the landing view, facing along it, inside the disc. */
 export function spawnFor(pose: CameraPose, bounds: World['bounds']): { at: { x: number; z: number }; facing: number } {
   const dx = pose.target[0] - pose.position[0];
   const dz = pose.target[2] - pose.position[2];
@@ -60,7 +59,6 @@ export class SceneManager {
     private camera: THREE.PerspectiveCamera,
     private gallery: Gallery,
     private controls: Controls,
-    private avatar: Avatar,
   ) {
     this.galleryToneMapping = renderer.toneMapping;
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') void this.exit(); });
@@ -89,7 +87,7 @@ export class SceneManager {
       const f = this.factories.get(id);
       if (!f) return Promise.reject(new Error(`no world registered for ${id}`));
       p = f().then(async (w) => {
-        await Promise.all([w.load((x) => this.reportProgress(x)), this.avatar.load()]);
+        await w.load((x) => this.reportProgress(x));
         return w;
       });
       p.catch(() => this.worlds.delete(id));
@@ -202,9 +200,6 @@ export class SceneManager {
     this.controls.setBounds(world.bounds);
     const spawn = spawnFor(world.startPose, world.bounds);
     const ground = world.bounds.ground ?? 0;
-    world.scene.add(this.avatar.root);
-    this.controls.follow(this.avatar, spawn.at, ground, spawn.facing);
-    this.avatar.root.visible = false;
     const fov = world.startPose.fov;
     await this.tween(JUMP.fall, (k) => {
       this.warp.look(warpLook('fall', k));
@@ -226,10 +221,11 @@ export class SceneManager {
       });
     });
 
-    // and out of your own eyes: the camera pulls back to find you, rising from the crouch
-    this.avatar.root.visible = true;
-    void this.avatar.land();
-    await this.tweenTo(this.controls.followPoseNow(), JUMP.pull);
+    // and you stand up, looking on along the way you fell: the world is yours to walk, through your own eyes
+    const rise = world.bounds.eyeHeight - eye.position[1];
+    const stand: CameraPose = { ...eye, position: [eye.position[0], world.bounds.eyeHeight, eye.position[2]], target: [eye.target[0], eye.target[1] + rise, eye.target[2]] };
+    await this.tweenTo(stand, JUMP.pull);
+    this.controls.setPose(stand);
     this.controls.enabled = true;
     this.dispatch({ type: 'transition-done' });
     ui.setBackButton(true, () => void this.exit());
@@ -239,7 +235,6 @@ export class SceneManager {
     if (!this.current || !this.dispatch({ type: 'exit' })) return;
     const world = this.current;
     this.controls.enabled = false;
-    this.controls.unfollow();
     this.hotspots.hideNote();
     ui.setBackButton(false);
     // lift off: the tunnel opens around you and flashes
@@ -259,8 +254,6 @@ export class SceneManager {
 
     // back in the gallery: the painting shrinks into its frame
     sound.setPlace('gallery');
-    world.scene.remove(this.avatar.root);
-    this.avatar.root.visible = true;
     this.showGallery();
     this.applyPose(framed);
     await this.tween(JUMP.unzoom, (k) => this.warp.look(warpLook('unzoom', k)));
@@ -436,16 +429,13 @@ export class SceneManager {
   }
 
   /**
-   * Draw the world once, everything in it and nothing culled, with the avatar, a hotspot marker and the landing dust,
+   * Draw the world once, everything in it and nothing culled, with a hotspot marker and the landing dust,
    * through its post-processing to the screen (the screen needs its own variants). Whoever calls this draws over it
    * before the frame is shown: the jump's white flash, or the gallery's own frame.
    */
   private drawOnce(w: World, composer: EffectComposer): void {
     const r = this.renderer;
     const cam = this.camera;
-    const avatar = this.avatar.root;
-    const home = avatar.parent;
-    const shown = avatar.visible;
     const tone = r.toneMapping;
     const target = r.getRenderTarget();
     const pos = cam.position.clone();
@@ -454,8 +444,7 @@ export class SceneManager {
     const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: markerTexture(), transparent: true, depthWrite: false, depthTest: false }));
     const dust = this.dust.root;
     const dustShown = dust.visible;
-    w.scene.add(avatar, marker, dust);
-    avatar.visible = true;
+    w.scene.add(marker, dust);
     dust.visible = true;
     r.toneMapping = w.toneMapping ?? this.galleryToneMapping;
     cam.position.fromArray(w.startPose.position);
@@ -475,8 +464,6 @@ export class SceneManager {
     r.setRenderTarget(target);
     r.toneMapping = tone;
     w.scene.remove(marker, dust);
-    if (home) home.add(avatar); else w.scene.remove(avatar);
-    avatar.visible = shown;
     dust.visible = dustShown;
     // the marker's picture is shared with the hotspots, which still need it
     marker.material.dispose();
@@ -559,7 +546,6 @@ export class SceneManager {
     }
     this.warp.update(dt);
     if (this.active === 'world' && this.current) {
-      this.avatar.update(dt);
       this.dust.update(dt);
       this.current.update(dt, t);
       this.hotspots.update(t);

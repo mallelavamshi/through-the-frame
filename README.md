@@ -20,7 +20,7 @@ Each world has notes on the painting (facts checked against the Met, the Art Ins
 
 ## Made with V2Fun
 
-Every object and character inside the paintings (27 models, 17 of them animated) came from V2Fun, as did the museum's props and your avatar: 33 models, 19 animated in all. Each went through the same steps:
+Every object and character inside the paintings (27 models, 17 of them animated) came from V2Fun, as did the museum's props: 32 models, 18 animated in all. Each went through the same steps:
 
 1. **AI Image**: prompted in each painter's style (characters in a T-pose)
 2. **Image → 3D**: the image becomes a textured mesh

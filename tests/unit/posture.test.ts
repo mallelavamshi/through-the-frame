@@ -5,7 +5,7 @@ import { lean } from '../../tools/lean.mjs';
 // Everyone who walks in the app walks upright, looking where they go, not hunched over staring at the floor (the
 // first library walk had the head bowed 50° and the neck 34°).
 describe('walking posture', () => {
-  for (const model of ['museum/visitor', 'vangogh/walker1', 'vangogh/walker2', 'avatar/standin']) {
+  for (const model of ['museum/visitor', 'vangogh/walker1', 'vangogh/walker2']) {
     it(`${model} walks upright`, async () => {
       const r = (await lean(`public/models/${model}.glb`)) as Record<string, { back: number; neck: number; head: number }>;
       expect(r.walk, 'has a walk clip').toBeDefined();
